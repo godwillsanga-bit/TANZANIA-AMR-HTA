@@ -422,6 +422,16 @@ TZ_ANTIBIOTIC_CATALOG = [
     ("Fosfomycin (IV)", "Reserve", 510000.0, 7.0, "IV MDR Gram-negative (Reserve)"),
 ]
 
+CHEERS_2022_TABLE = pd.DataFrame([
+    {"Item": "1–2. Title & Abstract", "Status": "Compliant", "Notes": "Tanzania AMR HTA: Realistic AST/AMR Decision Tree + 10-yr Markov + One Health + STEDI/STRIDES"},
+    {"Item": "5. Perspective", "Status": "Compliant", "Notes": "Societal (One Health: Human, Animal, Agriculture, Environment) & Healthcare Payer"},
+    {"Item": "13. Discounting & Inflation", "Status": "Compliant", "Notes": "3% real discounting; separate nominal BIA uplift"},
+    {"Item": "15. Model Structure", "Status": "Compliant", "Notes": "Diagnostic AST (with reagent stock-out risk) -> S/I/R -> Concordant/Discordant Therapy -> CFR -> Markov"},
+    {"Item": "16. Analytics & Uncertainty", "Status": "Compliant", "Notes": "Cached PSA, CEAC, CEAF, Frontier, STEDI/STRIDES Value Attribution, Cross-Sectoral MCDA"},
+    {"Item": "24. Governance & Conflicts", "Status": "Compliant", "Notes": "Salted pbkdf2_hmac auth, live DB fingerprint, Annex II 28-indicator readiness tracker, audit_log"},
+])
+
+
 def get_conn(db_path: str = DB_PATH) -> sqlite3.Connection:
     conn = sqlite3.connect(db_path, check_same_thread=False)
     conn.execute("PRAGMA journal_mode=WAL;")
