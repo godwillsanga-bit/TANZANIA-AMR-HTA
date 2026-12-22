@@ -1,332 +1,357 @@
 from datetime import datetime
-import hashlib
-import io
-import sqlite3
+import hashlib, io, sqlite3
 import numpy as np
 import pandas as pd
 import streamlit as st
 
 st.set_page_config(
-    page_title="Tanzania One Health AMR HTA DSS | HEPIA",
+    page_title="Tanzania AMR HTA DSS",
     page_icon="🇹🇿",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
+DB = "amr_hta.db"
 
-DB_PATH = "tanzania_amr_hta.db"
 
-def hash_pwd(password: str) -> str:
-  return hashlib.sha256(password.encode("utf-8")).hexdigest()
+def hp(p):
+  return hashlib.sha256(p.encode()).hexdigest()
+
 
 def init_db():
-  conn = sqlite3.connect(DB_PATH)
-  cur = conn.cursor()
+  c = sqlite3.connect(DB)
+  cur = c.cursor()
   cur.execute(
-      "CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY,"
-      " password_hash TEXT NOT NULL, full_name TEXT NOT NULL, organization TEXT"
-      " NOT NULL, role TEXT NOT NULL, assigned_facility TEXT)"
+      "CREATE TABLE IF NOT EXISTS users(u TEXT PRIMARY KEY, p TEXT, name TEXT,"
+      " org TEXT, role TEXT, fac TEXT)"
   )
   cur.execute(
-      "CREATE TABLE IF NOT EXISTS facilities (facility_id INTEGER PRIMARY KEY"
-      " AUTOINCREMENT, facility_name TEXT UNIQUE NOT NULL, region TEXT NOT"
-      " NULL, tier TEXT NOT NULL, catchment_pop REAL NOT NULL, livestock_herd"
-      " REAL NOT NULL, annual_susc_cases REAL NOT NULL, annual_res_cases REAL"
-      " NOT NULL, susc_cost_tzs REAL NOT NULL, res_cost_tzs REAL NOT NULL,"
-      " updated_by TEXT, updated_at TEXT)"
+      "CREATE TABLE IF NOT EXISTS facs(name TEXT PRIMARY KEY, reg TEXT, tier"
+      " TEXT, pop REAL, herd REAL, susc REAL, res REAL, cs REAL, cr REAL, by"
+      " TEXT, at TEXT)"
   )
   cur.execute(
-      "CREATE TABLE IF NOT EXISTS audit_log (log_id INTEGER PRIMARY KEY"
-      " AUTOINCREMENT, timestamp TEXT NOT NULL, username TEXT NOT NULL,"
-      " organization TEXT NOT NULL, action TEXT NOT NULL, details TEXT NOT"
-      " NULL)"
+      "CREATE TABLE IF NOT EXISTS logs(id INTEGER PRIMARY KEY AUTOINCREMENT, ts"
+      " TEXT, u TEXT, org TEXT, act TEXT, det TEXT)"
   )
-  cur.execute("SELECT COUNT(*) FROM users")
-  if cur.fetchone()[0] == 0:
-    seed_users = [
-        (
-            "hepia_admin",
-            hash_pwd("HEPIA2026"),
-            "Lead Health Economist",
-            "HEPIA Consultancy",
-            "Admin",
-            "ALL",
-        ),
-        (
-            "moh_tanzania",
-            hash_pwd("MOH2026"),
-            "NAP-AMR Coordinator",
-            "Ministry of Health (MoH)",
-            "Executive",
-            "ALL",
-        ),
-        (
-            "cdc_who_partner",
-            hash_pwd("PARTNER2026"),
-            "AMR Technical Advisor",
-            "CDC / WHO Country Office",
-            "Executive",
-            "ALL",
-        ),
-        (
-            "dodoma_rrh",
-            hash_pwd("DODOMA2026"),
-            "Hospital Pharmacist & AMS Lead",
-            "Dodoma Regional Referral Hospital",
-            "Facility",
-            "Dodoma Regional Referral Hospital",
-        ),
-        (
-            "mnh_dar",
-            hash_pwd("MNH2026"),
-            "Clinical Microbiologist",
-            "Muhimbili National Hospital (MNH)",
-            "Facility",
-            "Muhimbili National Hospital (MNH)",
-        ),
-    ]
-    cur.executemany("INSERT INTO users VALUES (?, ?, ?, ?, ?, ?)", seed_users)
-
-  cur.execute("SELECT COUNT(*) FROM facilities")
-  if cur.fetchone()[0] == 0:
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    seed_facs = [
-        (
-            "Dodoma Regional Referral Hospital",
-            "Dodoma",
-            "Regional Referral",
-            18000,
-            6000,
-            3240,
-            2340,
-            262200,
-            1131600,
-            "hepia_admin",
-            now,
-        ),
-        (
-            "Muhimbili National Hospital (MNH)",
-            "Dar es Salaam",
-            "National/Zonal",
-            35000,
-            4000,
-            6300,
-            4900,
-            285000,
-            1250000,
-            "hepia_admin",
-            now,
-        ),
-        (
-            "Bugando Medical Centre (BMC)",
-            "Mwanza",
-            "National/Zonal",
-            28000,
-            5000,
-            5040,
-            3780,
-            270000,
-            1180000,
-            "hepia_admin",
-            now,
-        ),
-        (
-            "Kilimanjaro Christian Medical Centre (KCMC)",
-            "Kilimanjaro",
-            "National/Zonal",
-            24000,
-            4500,
-            4320,
-            3120,
-            265000,
-            1150000,
-            "hepia_admin",
-            now,
-        ),
-    ]
+  if cur.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
     cur.executemany(
-        "INSERT INTO facilities (facility_name, region, tier, catchment_pop,"
-        " livestock_herd, annual_susc_cases, annual_res_cases, susc_cost_tzs,"
-        " res_cost_tzs, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?,"
-        " ?, ?, ?)",
-        seed_facs,
+        "INSERT INTO users VALUES(?,?,?,?,?,?)",
+        [
+            (
+                "hepia_admin",
+                hp("HEPIA2026"),
+                "Lead Health Economist",
+                "HEPIA Consultancy",
+                "Admin",
+                "ALL",
+            ),
+            (
+                "moh_tanzania",
+                hp("MOH2026"),
+                "NAP-AMR Coordinator",
+                "Ministry of Health",
+                "Executive",
+                "ALL",
+            ),
+            (
+                "cdc_who_partner",
+                hp("PARTNER2026"),
+                "AMR Advisor",
+                "CDC / WHO",
+                "Executive",
+                "ALL",
+            ),
+            (
+                "dodoma_rrh",
+                hp("DODOMA2026"),
+                "Hospital Pharmacist",
+                "Dodoma Regional Referral Hospital",
+                "Facility",
+                "Dodoma Regional Referral Hospital",
+            ),
+            (
+                "mnh_dar",
+                hp("MNH2026"),
+                "Clinical Microbiologist",
+                "Muhimbili National Hospital",
+                "Facility",
+                "Muhimbili National Hospital",
+            ),
+        ],
+    )
+  if cur.execute("SELECT COUNT(*) FROM facs").fetchone()[0] == 0:
+    now = datetime.now().strftime("%Y-%m-%d %H:%M")
+    cur.executemany(
+        "INSERT INTO facs VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+        [
+            (
+                "Dodoma Regional Referral Hospital",
+                "Dodoma",
+                "Regional Referral",
+                18000,
+                6000,
+                3240,
+                2340,
+                262200,
+                1131600,
+                "hepia_admin",
+                now,
+            ),
+            (
+                "Muhimbili National Hospital",
+                "Dar es Salaam",
+                "National/Zonal",
+                35000,
+                4000,
+                6300,
+                4900,
+                285000,
+                1250000,
+                "hepia_admin",
+                now,
+            ),
+            (
+                "Bugando Medical Centre",
+                "Mwanza",
+                "National/Zonal",
+                28000,
+                5000,
+                5040,
+                3780,
+                270000,
+                1180000,
+                "hepia_admin",
+                now,
+            ),
+            (
+                "KCMC Referral Hospital",
+                "Kilimanjaro",
+                "National/Zonal",
+                24000,
+                4500,
+                4320,
+                3120,
+                265000,
+                1150000,
+                "hepia_admin",
+                now,
+            ),
+        ],
     )
     cur.execute(
-        "INSERT INTO audit_log (timestamp, username, organization, action,"
-        " details) VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO logs(ts,u,org,act,det) VALUES(?,?,?,?,?)",
         (
             now,
             "hepia_admin",
-            "HEPIA Consultancy",
-            "SYSTEM_INIT",
-            "Initialized Tanzania AMR HTA database.",
+            "HEPIA",
+            "INIT",
+            "Loaded 4 Tanzania pilot hospitals",
         ),
     )
-  conn.commit()
-  conn.close()
+  c.commit()
+  c.close()
 
-def log_action(username: str, org: str, action: str, details: str):
-  conn = sqlite3.connect(DB_PATH)
-  cur = conn.cursor()
-  now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-  cur.execute(
-      "INSERT INTO audit_log (timestamp, username, organization, action,"
-      " details) VALUES (?, ?, ?, ?, ?)",
-      (now, username, org, action, details),
-  )
-  conn.commit()
-  conn.close()
-
-def load_facilities_df() -> pd.DataFrame:
-  conn = sqlite3.connect(DB_PATH)
-  df = pd.read_sql_query(
-      "SELECT * FROM facilities ORDER BY facility_name", conn
-  )
-  conn.close()
-  return df
-
-def load_audit_df() -> pd.DataFrame:
-  conn = sqlite3.connect(DB_PATH)
-  df = pd.read_sql_query(
-      "SELECT timestamp AS Timestamp, username AS User, organization AS"
-      " Organization, action AS Action, details AS Details FROM audit_log ORDER"
-      " BY log_id DESC LIMIT 50",
-      conn,
-  )
-  conn.close()
-  return df
 
 init_db()
 
-def do_login():
-  u = st.session_state.get("login_user", "").strip()
-  p = st.session_state.get("login_pass", "")
-  conn = sqlite3.connect(DB_PATH)
-  cur = conn.cursor()
-  cur.execute(
-      "SELECT username, password_hash, full_name, organization, role,"
-      " assigned_facility FROM users WHERE username = ?",
-      (u,),
-  )
-  row = cur.fetchone()
-  conn.close()
-  if row and row[1] == hash_pwd(p):
-    st.session_state["user"] = {
-        "username": row[0],
-        "full_name": row[2],
-        "organization": row[3],
-        "role": row[4],
-        "assigned_facility": row[5],
-    }
-    st.session_state["login_err"] = ""
-    log_action(
-        row[0], row[3], "USER_LOGIN", f"Signed into portal ({row[4]} role)."
-    )
-  else:
-    st.session_state["login_err"] = "Invalid username or password."
-
-if "user" not in st.session_state:
-  st.markdown("## 🇹🇿 Tanzania One Health AMR HTA — Decision Support System")
+if "usr" not in st.session_state:
+  st.title("🇹🇿 Tanzania One Health AMR HTA DSS")
   st.caption(
-      "HEPIA Consultancy | Aligned with Tanzania NAP-AMR, iDSI Reference Case"
-      " & CHEERS 2022"
+      "HEPIA Consultancy | NAP-AMR, iDSI Reference Case & CHEERS 2022"
+      " Compliant"
   )
-  st.text_input("Username", key="login_user", placeholder="e.g., hepia_admin")
-  st.text_input("Password", type="password", key="login_pass")
-  st.button("Sign In", on_click=do_login, type="primary")
-  if st.session_state.get("login_err"):
-    st.error(st.session_state["login_err"])
+  u_in = st.text_input("Username", placeholder="hepia_admin")
+  p_in = st.text_input("Password", type="password")
+  if st.button("Sign In", type="primary"):
+    c = sqlite3.connect(DB)
+    row = c.execute(
+        "SELECT u,p,name,org,role,fac FROM users WHERE u=?", (u_in.strip(),)
+    ).fetchone()
+    c.close()
+    if row and row[1] == hp(p_in):
+      st.session_state["usr"] = {
+          "u": row[0],
+          "name": row[2],
+          "org": row[3],
+          "role": row[4],
+          "fac": row[5],
+      }
+      st.rerun()
+    else:
+      st.error("Invalid username or password")
   st.info(
-      "**Demo Accounts:**\n- **HEPIA Admin:** `hepia_admin` / `HEPIA2026`\n-"
-      " **Ministry of Health:** `moh_tanzania` / `MOH2026`\n- **CDC / WHO"
-      " Partner:** `cdc_who_partner` / `PARTNER2026`\n- **Dodoma RRH:**"
-      " `dodoma_rrh` / `DODOMA2026`\n- **Muhimbili (MNH):** `mnh_dar` /"
-      " `MNH2026`"
+      "**Demo Logins:** `hepia_admin` / `HEPIA2026` | `moh_tanzania` /"
+      " `MOH2026` | `cdc_who_partner` / `PARTNER2026` | `dodoma_rrh` /"
+      " `DODOMA2026`"
   )
   st.stop()
 
-user = st.session_state["user"]
-
-INTERVENTIONS = {
-    "IPC Bundle": {
-        "rr": 0.72,
-        "cost_person": 6.8,
-        "cost_animal": 0.0,
-        "spillover_red": 0.00,
-        "fixed_cost": 14000.0,
-    },
-    "Hospital AMS": {
-        "rr": 0.68,
-        "cost_person": 8.5,
-        "cost_animal": 0.0,
-        "spillover_red": 0.00,
-        "fixed_cost": 16500.0,
-    },
-    "Rapid Diagnostics": {
-        "rr": 0.64,
-        "cost_person": 13.2,
-        "cost_animal": 0.0,
-        "spillover_red": 0.00,
-        "fixed_cost": 24000.0,
-    },
-    "Veterinary Biosecurity": {
-        "rr": 0.84,
-        "cost_person": 0.0,
-        "cost_animal": 3.2,
-        "spillover_red": 0.45,
-        "fixed_cost": 18000.0,
-    },
-    "Integrated One Health": {
-        "rr": 0.54,
-        "cost_person": 19.5,
-        "cost_animal": 3.2,
-        "spillover_red": 0.65,
-        "fixed_cost": 36000.0,
-    },
+usr = st.session_state["usr"]
+PKGS = {
+    "IPC Bundle": (0.72, 6.8, 0.0, 0.00, 14000.0),
+    "Hospital AMS": (0.68, 8.5, 0.0, 0.00, 16500.0),
+    "Rapid Diagnostics": (0.64, 13.2, 0.0, 0.00, 24000.0),
+    "Veterinary Biosecurity": (0.84, 0.0, 3.2, 0.45, 18000.0),
+    "Integrated One Health": (0.54, 19.5, 3.2, 0.65, 36000.0),
 }
 
-def run_markov_model(params: dict) -> dict:
-  cohort = float(params["cohort"])
-  herd = float(params["herd"])
-  societal = params["perspective"] == "Societal (One Health)"
-  p_s_is = float(params["p_s_is"])
-  p_s_ir_sq = float(params["p_s_ir"])
-  rr = float(params["rr"])
-  spillover_red = float(params["spillover_red"])
-  effective_rr = rr * (1.0 - (0.20 * spillover_red * 0.5))
-  p_s_ir_int = min(0.95, p_s_ir_sq * effective_rr)
 
-  dalys_per_ir = float(params.get("dalys_per_ir", 4.8))
-  annual_prog_cost = (
-      (cohort * params["cost_person"])
-      + (herd * params["cost_animal"])
-      + params["fixed_cost"]
-  )
-  c_med_is = float(params["c_med_is"])
-  c_med_ir = float(params["c_med_ir"])
-  c_prod_ir = 580.0 if societal else 0.0
-  c_livestock_loss = (42000.0 * spillover_red) if societal else 0.0
-
-  s0, is0, ir0, r0, d0 = cohort, 0.0, 0.0, 0.0, 0.0
-  s1, is1, ir1, r1, d1 = cohort, 0.0, 0.0, 0.0, 0.0
-  trace_rows = list()
-  cum_dalys, cum_qalys, cum_cost_disc, cum_cost_undisc = 0.0, 0.0, 0.0, 0.0
-
+def run_markov(pop, herd, ps, pr, rr, cp, ca, sr, fc, mis, mir, soc, met, wtp):
+  pr_int = min(0.95, pr * rr * (1 - 0.1 * sr))
+  prog = pop * cp + herd * ca + fc
+  prod = 580.0 if soc else 0.0
+  live = 42000.0 * sr if soc else 0.0
+  s0, is0, ir0, r0, d0 = pop, 0.0, 0.0, 0.0, 0.0
+  s1, is1, ir1, r1, d1 = pop, 0.0, 0.0, 0.0, 0.0
+  dalys, qalys, c_disc, c_undisc = 0.0, 0.0, 0.0, 0.0
+  rows = []
   for t in range(1, 11):
-    d_s0, n_is0, n_ir0 = s0 * 0.012, s0 * p_s_is, s0 * p_s_ir_sq
-    rem_s0 = max(0.0, s0 - d_s0 - n_is0 - n_ir0)
-    d_is0, rec_is0 = is0 * 0.057, max(0.0, is0 * 0.943)
-    d_ir0, rec_ir0 = ir0 * 0.252, max(0.0, ir0 * 0.748)
-    d_r0, rel_r0 = r0 * 0.012, r0 * 0.10
-    rem_r0 = max(0.0, r0 - d_r0 - rel_r0)
-    s0 = rem_s0 + rel_r0
-    is0 = n_is0
-    ir0 = n_ir0
-    r0 = rem_r0 + rec_is0 + rec_ir0
-    d0 = d0 + d_s0 + d_is0 + d_ir0 + d_r0
+    ns0, ni0, nr0 = (
+        max(0.0, s0 * (0.988 - ps - pr)),
+        s0 * ps,
+        s0 * pr,
+    )
+    s0, is0, ir0, r0, d0 = (
+        ns0 + r0 * 0.1,
+        ni0,
+        nr0,
+        r0 * 0.888 + is0 * 0.943 + ir0 * 0.748,
+        d0 + s0 * 0.012 + is0 * 0.057 + ir0 * 0.252 + r0 * 0.012,
+    )
+    ns1, ni1, nr1 = (
+        max(0.0, s1 * (0.988 - ps - pr_int)),
+        s1 * ps,
+        s1 * pr_int,
+    )
+    s1, is1, ir1, r1, d1 = (
+        ns1 + r1 * 0.1,
+        ni1,
+        nr1,
+        r1 * 0.888 + is1 * 0.943 + ir1 * 0.748,
+        d1 + s1 * 0.012 + is1 * 0.057 + ir1 * 0.252 + r1 * 0.012,
+    )
+    df = 1.0 / (1.03 ** (t - 0.5))
+    da = ((ir0 * 4.8 + is0 * 0.45) - (ir1 * 4.8 + is1 * 0.45)) * df
+    qg = (
+        (s1 * 0.88 + is1 * 0.72 + ir1 * 0.5 + r1 * 0.88)
+        - (s0 * 0.88 + is0 * 0.72 + ir0 * 0.5 + r0 * 0.88)
+    ) * df
+    off = (
+        (is0 * mis + ir0 * (mir + prod)) - (is1 * mis + ir1 * (mir + prod))
+    ) + live
+    nu = prog - off
+    nd = nu * df
+    dalys += da
+    qalys += qg
+    c_disc += nd
+    c_undisc += nu
+    rows.append({
+        "Year": f"Yr {t:02d}",
+        "Ir_SQ": round(ir0, 1),
+        "Ir_Int": round(ir1, 1),
+        "DALYs": round(da, 1),
+        "Prog_USD": round(prog, 1),
+        "Offsets_USD": round(off, 1),
+        "Net_USD": round(nu, 1),
+    })
+  eff = dalys if met == "DALYs Averted" else qalys
+  return {
+      "cd": c_disc,
+      "cu": c_undisc,
+      "dalys": dalys,
+      "eff": eff,
+      "icer": c_disc / dalys if dalys > 0 else 0.0,
+      "nmb": eff * wtp - c_disc,
+      "df": pd.DataFrame(rows),
+  }
 
-    d_s1, n_is1, n_ir1 = s1 * 0.012, s1 * p_s_is, s1 * p_s_ir_int
-    rem_s1 = max(0.0, s1 - d_s1 - n_is1 - n_ir1)
-    d_is1, rec_is1 = is1 * 0.057, max(0.0, is1 * 0.943)
-    d_ir1, rec_ir1 = ir1 * 0.252, max(0.0, ir1 * 0.748)
-    d_r1, rel_r1 = r1 * 0.012, r1 * 0.10
-    rem_r1 = max(0.0, r1 - d_r1 - rel_r1)
+
+st.title("🇹🇿 Tanzania One Health AMR HTA DSS")
+st.caption(f"User: **{usr['name']}** | {usr['org']} (`{usr['role']}`)")
+if st.button("🚪 Sign Out"):
+  del st.session_state["usr"]
+  st.rerun()
+
+c = sqlite3.connect(DB)
+all_df = pd.read_sql_query("SELECT * FROM facs", c)
+c.close()
+
+opts = (
+    [usr["fac"]]
+    if usr["role"] == "Facility"
+    else ["ALL FACILITIES"] + all_df["name"].tolist()
+)
+c1, c2 = st.columns(2)
+scope = c1.selectbox("🏥 Facility Scope", opts)
+pkg = c1.selectbox("💊 Intervention", list(PKGS.keys()), index=4)
+curr = c1.selectbox("💱 Currency", ["TZS", "USD"])
+persp = c2.selectbox(
+    "🌐 Perspective", ["Societal (One Health)", "Healthcare Payer"]
+)
+met = c2.selectbox("📊 Metric", ["DALYs Averted", "QALYs Gained"])
+fx = c2.number_input("BoT FX (TZS/USD)", value=2760, step=10)
+
+sub = all_df if scope == "ALL FACILITIES" else all_df[all_df["name"] == scope]
+pop, herd = float(sub["pop"].sum()), float(sub["herd"].sum())
+susc, res_c = float(sub["susc"].sum()), float(sub["res"].sum())
+ps, pr = np.clip(susc / max(1, pop), 0.01, 0.6), np.clip(
+    res_c / max(1, pop), 0.01, 0.5
+)
+mis = float((sub["susc"] * sub["cs"]).sum() / max(1, susc)) / fx
+mir = float((sub["res"] * sub["cr"]).sum() / max(1, res_c)) / fx
+rr, cp, ca, sr, fc = PKGS[pkg]
+soc = persp == "Societal (One Health)"
+
+r = run_markov(
+    pop, herd, ps, pr, rr, cp, ca, sr, fc * len(sub), mis, mir, soc, met, 1250
+)
+rng = np.random.default_rng(42)
+psa_nmb = [
+    run_markov(
+        pop,
+        herd,
+        ps,
+        np.clip(pr + rng.normal(0, 0.02), 0.02, 0.45),
+        np.clip(rr * np.exp(rng.normal(0, 0.12)), 0.25, 0.98),
+        cp,
+        ca,
+        sr,
+        fc * len(sub),
+        mis,
+        mir * np.exp(rng.normal(0, 0.15)),
+        soc,
+        met,
+        1250,
+    )["nmb"]
+    for _ in range(300)
+]
+prob = np.mean([x > 0 for x in psa_nmb]) * 100
+
+
+def fmt(v):
+  return f"TZS {v*fx:,.0f}" if curr == "TZS" else f"${v:,.1f}"
+
+
+st.divider()
+m1, m2, m3 = st.columns(3)
+m1.metric("10-Yr Inc. Cost", fmt(r["cd"]))
+m2.metric(f"10-Yr {met}", f"{r['eff']:,.1f}")
+m3.metric("ICER / DALY", fmt(r["icer"]))
+m4, m5 = st.columns(2)
+m4.metric("Net Monetary Benefit", fmt(r["nmb"]))
+m5.metric("Prob. Cost-Effective", f"{prob:.1f}%")
+
+st.divider()
+sec = st.radio(
+    "Module",
+    ["1. Facilities", "2. Frontier", "3. 10-Yr Markov", "4. Export"],
+    horizontal=True,
+)
+
+if sec == "1. Facilities":
+  st.table(sub[["name", "reg", "tier", "pop", "res", "cr"]])
+  if usr["role"] != "Executive":
+    txt = st.text_area(
+        "Paste Excel rows (Name, Region, Tier, Pop, Herd, Susc, Res, Susc_TZS,"
+        " Res_TZS)"
+    )
