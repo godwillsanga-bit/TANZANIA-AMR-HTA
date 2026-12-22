@@ -15,8 +15,7 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="collapsed",
 )
-
-DB_PATH = os.environ.get("AMR_DB_PATH", "tanzania_35_hospitals.db")
+DB_PATH = os.environ.get("AMR_DB_PATH", "tanzania_35_hospitals_v2.db")
 NAP_AMR_ENVELOPE_TZS = 61_541_380_950.0  # Tanzania NAP-AMR 2023–2028 costed envelope
 DATA_VINTAGE_NOTE = (
     "Anchors: USD/TZS ~2,791.95 (Dec 22, 2026) | "
