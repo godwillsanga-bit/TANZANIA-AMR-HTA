@@ -5,7 +5,6 @@ import sqlite3
 import numpy as np
 import pandas as pd
 import plotly.express as px
-import plotly.graph_objects as go
 import streamlit as st
 
 st.set_page_config(
@@ -23,42 +22,25 @@ def hash_pwd(password: str) -> str:
 def init_db():
   conn = sqlite3.connect(DB_PATH)
   cur = conn.cursor()
-  cur.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            username TEXT PRIMARY KEY,
-            password_hash TEXT NOT NULL,
-            full_name TEXT NOT NULL,
-            organization TEXT NOT NULL,
-            role TEXT NOT NULL,
-            assigned_facility TEXT
-        )
-    """)
-  cur.execute("""
-        CREATE TABLE IF NOT EXISTS facilities (
-            facility_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            facility_name TEXT UNIQUE NOT NULL,
-            region TEXT NOT NULL,
-            tier TEXT NOT NULL,
-            catchment_pop REAL NOT NULL,
-            livestock_herd REAL NOT NULL,
-            annual_susc_cases REAL NOT NULL,
-            annual_res_cases REAL NOT NULL,
-            susc_cost_tzs REAL NOT NULL,
-            res_cost_tzs REAL NOT NULL,
-            updated_by TEXT,
-            updated_at TEXT
-        )
-    """)
-  cur.execute("""
-        CREATE TABLE IF NOT EXISTS audit_log (
-            log_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            timestamp TEXT NOT NULL,
-            username TEXT NOT NULL,
-            organization TEXT NOT NULL,
-            action TEXT NOT NULL,
-            details TEXT NOT NULL
-        )
-    """)
+  cur.execute(
+      "CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY,"
+      " password_hash TEXT NOT NULL, full_name TEXT NOT NULL, organization TEXT"
+      " NOT NULL, role TEXT NOT NULL, assigned_facility TEXT)"
+  )
+  cur.execute(
+      "CREATE TABLE IF NOT EXISTS facilities (facility_id INTEGER PRIMARY KEY"
+      " AUTOINCREMENT, facility_name TEXT UNIQUE NOT NULL, region TEXT NOT"
+      " NULL, tier TEXT NOT NULL, catchment_pop REAL NOT NULL, livestock_herd"
+      " REAL NOT NULL, annual_susc_cases REAL NOT NULL, annual_res_cases REAL"
+      " NOT NULL, susc_cost_tzs REAL NOT NULL, res_cost_tzs REAL NOT NULL,"
+      " updated_by TEXT, updated_at TEXT)"
+  )
+  cur.execute(
+      "CREATE TABLE IF NOT EXISTS audit_log (log_id INTEGER PRIMARY KEY"
+      " AUTOINCREMENT, timestamp TEXT NOT NULL, username TEXT NOT NULL,"
+      " organization TEXT NOT NULL, action TEXT NOT NULL, details TEXT NOT"
+      " NULL)"
+  )
   cur.execute("SELECT COUNT(*) FROM users")
   if cur.fetchone()[0] == 0:
     seed_users = [
@@ -163,13 +145,10 @@ def init_db():
         ),
     ]
     cur.executemany(
-        """
-            INSERT INTO facilities (
-                facility_name, region, tier, catchment_pop, livestock_herd,
-                annual_susc_cases, annual_res_cases, susc_cost_tzs, res_cost_tzs,
-                updated_by, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """,
+        "INSERT INTO facilities (facility_name, region, tier, catchment_pop,"
+        " livestock_herd, annual_susc_cases, annual_res_cases, susc_cost_tzs,"
+        " res_cost_tzs, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?,"
+        " ?, ?, ?)",
         seed_facs,
     )
     cur.execute(
@@ -258,12 +237,11 @@ if "user" not in st.session_state:
   if st.session_state.get("login_err"):
     st.error(st.session_state["login_err"])
   st.info(
-      "**Demo Accounts:**\n"
-      "- **HEPIA Admin:** `hepia_admin` / `HEPIA2026`\n"
-      "- **Ministry of Health:** `moh_tanzania` / `MOH2026`\n"
-      "- **CDC / WHO Partner:** `cdc_who_partner` / `PARTNER2026`\n"
-      "- **Dodoma RRH:** `dodoma_rrh` / `DODOMA2026`\n"
-      "- **Muhimbili (MNH):** `mnh_dar` / `MNH2026`"
+      "**Demo Accounts:**\n- **HEPIA Admin:** `hepia_admin` / `HEPIA2026`\n-"
+      " **Ministry of Health:** `moh_tanzania` / `MOH2026`\n- **CDC / WHO"
+      " Partner:** `cdc_who_partner` / `PARTNER2026`\n- **Dodoma RRH:**"
+      " `dodoma_rrh` / `DODOMA2026`\n- **Muhimbili (MNH):** `mnh_dar` /"
+      " `MNH2026`"
   )
   st.stop()
 
@@ -324,7 +302,8 @@ def run_markov_model(params: dict) -> dict:
       + (herd * params["cost_animal"])
       + params["fixed_cost"]
   )
-  c_med_is, c_med_ir = float(params["c_med_is"]), float(params["c_med_ir"])
+  c_med_is = float(params["c_med_is"])
+  c_med_ir = float(params["c_med_ir"])
   c_prod_ir = 580.0 if societal else 0.0
   c_livestock_loss = (42000.0 * spillover_red) if societal else 0.0
 
@@ -340,7 +319,14 @@ def run_markov_model(params: dict) -> dict:
     d_ir0, rec_ir0 = ir0 * 0.252, max(0.0, ir0 * 0.748)
     d_r0, rel_r0 = r0 * 0.012, r0 * 0.10
     rem_r0 = max(0.0, r0 - d_r0 - rel_r0)
-    s0, is0, ir0, r0, d0 = (
-        rem_s0 + rel_r0,
-        n_is0,
-        n_ir0,
+    s0 = rem_s0 + rel_r0
+    is0 = n_is0
+    ir0 = n_ir0
+    r0 = rem_r0 + rec_is0 + rec_ir0
+    d0 = d0 + d_s0 + d_is0 + d_ir0 + d_r0
+
+    d_s1, n_is1, n_ir1 = s1 * 0.012, s1 * p_s_is, s1 * p_s_ir_int
+    rem_s1 = max(0.0, s1 - d_s1 - n_is1 - n_ir1)
+    d_is1, rec_is1 = is1 * 0.057, max(0.0, is1 * 0.943)
+    d_ir1, rec_ir1 = ir1 * 0.252, max(0.0, ir1 * 0.748)
+    d_r1, rel_r1 = r1 * 0.012, r1 * 0.10
