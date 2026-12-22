@@ -17,6 +17,7 @@ st.set_page_config(
 )
 
 DB_PATH = os.environ.get("AMR_DB_PATH", "tanzania_35_hospitals.db")
+ALLOW_DEMO_AUTH = os.environ.get("ALLOW_DEMO_AUTH", "").strip().lower() in {"1", "true", "yes"}
 NAP_AMR_ENVELOPE_TZS = 61_541_380_950.0  # Tanzania NAP-AMR 2023–2028 costed total
 DATA_VINTAGE_NOTE = (
     "Anchors: USD/TZS ~2,791.95 (Dec 22, 2026) | "
@@ -143,21 +144,23 @@ def verify_password(password: str, stored: str) -> bool:
   return secrets.compare_digest(candidate, dk_hex)
 
 
-def get_users() -> tuple[dict, bool]:
+def get_users() -> tuple[dict, str]:
   if "auth_users" in st.secrets:
-    return dict(st.secrets["auth_users"]), False
-  demo_plain = {
-      "hepia_admin": ("HEPIA2026", "Lead Health Economist", "HEPIA Consultancy", "Admin", "ALL"),
-      "moh_tanzania": ("MOH2026", "NAP-AMR Coordinator", "Ministry of Health Tanzania", "Executive", "ALL"),
-      "cdc_who_partner": ("PARTNER2026", "AMR Technical Advisor", "CDC / WHO Tanzania", "Executive", "ALL"),
-      "dodoma_rrh": ("DODOMA2026", "AMS Lead Pharmacist", "Dodoma Regional Referral Hospital", "Facility", "Dodoma Regional Referral Hospital"),
-      "bmh_dodoma": ("BMH2026", "Clinical Pharmacist", "Benjamin Mkapa Hospital (BMH)", "Facility", "Benjamin Mkapa Hospital (BMH)"),
-      "mnh_dar": ("MNH2026", "Clinical Microbiologist", "Muhimbili National Hospital (MNH)", "Facility", "Muhimbili National Hospital (MNH)"),
-  }
-  return {
-      u: {"hash": hash_password(pw), "name": name, "org": org, "role": role, "fac": fac}
-      for u, (pw, name, org, role, fac) in demo_plain.items()
-  }, True
+    return {k: dict(v) for k, v in st.secrets["auth_users"].items()}, "secrets"
+  if ALLOW_DEMO_AUTH:
+    demo_plain = {
+        "hepia_admin": ("HEPIA2026", "Lead Health Economist", "HEPIA Consultancy", "Admin", "ALL"),
+        "moh_tanzania": ("MOH2026", "NAP-AMR Coordinator", "Ministry of Health Tanzania", "Executive", "ALL"),
+        "cdc_who_partner": ("PARTNER2026", "AMR Technical Advisor", "CDC / WHO Tanzania", "Executive", "ALL"),
+        "dodoma_rrh": ("DODOMA2026", "AMS Lead Pharmacist", "Dodoma Regional Referral Hospital", "Facility", "Dodoma Regional Referral Hospital"),
+        "bmh_dodoma": ("BMH2026", "Clinical Pharmacist", "Benjamin Mkapa Hospital (BMH)", "Facility", "Benjamin Mkapa Hospital (BMH)"),
+        "mnh_dar": ("MNH2026", "Clinical Microbiologist", "Muhimbili National Hospital (MNH)", "Facility", "Muhimbili National Hospital (MNH)"),
+    }
+    return {
+        u: {"hash": hash_password(pw), "name": name, "org": org, "role": role, "fac": fac}
+        for u, (pw, name, org, role, fac) in demo_plain.items()
+    }, "demo_opt_in"
+  return {}, "missing"
 
 
 def ensure_columns(cur: sqlite3.Cursor, table: str, cols_ddl: dict[str, str]):
@@ -398,20 +401,27 @@ def validate_whonet_row(parts: list[str]) -> tuple[bool, str]:
 init_db(DB_PATH)
 cfg = load_params(DB_PATH)
 p_cfg = cfg["model_params"]
-users, using_demo_fallback = get_users()
+users, auth_source = get_users()
 
 if "usr" not in st.session_state:
   st.title("🇹🇿 Tanzania National AMR HTA & One Health")
   st.caption(DATA_VINTAGE_NOTE)
-  if using_demo_fallback:
-    st.warning("Using fallback demo credentials. For production, store salted pbkdf2_hmac hashes in `.streamlit/secrets.toml`.")
-  u = st.text_input("Username", placeholder="hepia_admin")
+  if auth_source == "missing":
+    st.error(
+        "Production authentication is not configured. Add `[auth_users]` with salted "
+        "`pbkdf2_hmac` hashes to `.streamlit/secrets.toml` (or Streamlit Cloud Secrets). "
+        "For local-only testing, set `ALLOW_DEMO_AUTH=1`."
+    )
+    st.stop()
+  if auth_source == "demo_opt_in":
+    st.warning("Local demo auth enabled via `ALLOW_DEMO_AUTH=1`. Disable before production.")
+  u = st.text_input("Username", placeholder="hepia_admin" if auth_source == "demo_opt_in" else "")
   pw = st.text_input("Password", type="password")
   if st.button("Sign In", type="primary"):
     rec = users.get(u.strip())
     if rec and verify_password(pw, rec["hash"]):
       st.session_state["usr"] = {"u": u.strip(), **rec}
-      log_audit(u.strip(), "LOGIN", "Authenticated session")
+      log_audit(u.strip(), "LOGIN", f"Authenticated session ({auth_source})")
       st.rerun()
     else:
       st.error("Invalid credentials")
