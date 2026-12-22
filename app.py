@@ -10,13 +10,19 @@ import pandas as pd
 import streamlit as st
 
 st.set_page_config(
-    page_title="Tanzania National AMR HTA & One Health (Golden)",
+    page_title="Tanzania National AMR HTA & One Health",
     page_icon="🇹🇿",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
 
 DB_PATH = os.environ.get("AMR_DB_PATH", "tanzania_35_hospitals.db")
+NAP_AMR_ENVELOPE_TZS = 61_541_380_950.0  # Tanzania NAP-AMR 2023–2028 costed total
+DATA_VINTAGE_NOTE = (
+    "Anchors: USD/TZS ~2,791.95 (Dec 22, 2026) | "
+    "WB GDP/cap ~$1,319 (2025) | "
+    "NAP-AMR 2023–2028 ref TZS 61.54B."
+)
 
 DEFAULT_PARAMS_CFG = {
     "meta": {
@@ -24,20 +30,20 @@ DEFAULT_PARAMS_CFG = {
         "base_year": 2026,
         "discount_rate": 0.03,
         "default_inflation_rate": 0.04,
-        "default_fx_tzs_per_usd": 2760.0,
+        "default_fx_tzs_per_usd": 2791.95,
     },
     "wtp_benchmarks_usd": {
         "opportunity_cost_conservative": {
             "value": 101.0,
-            "source": "Tanzania critical-care opportunity-cost anchor (sensitivity floor)",
+            "source": "Conservative opportunity-cost floor (verify local HTA committee threshold)",
         },
         "gdp_per_capita_wb_2025": {
-            "value": 1153.0,
-            "source": "World Bank / Trading Economics Tanzania GDP per capita reference (~$1,153–$1,362)",
+            "value": 1319.0,
+            "source": "World Bank Tanzania GDP per capita (current US$, 2025)",
         },
-        "gdp_per_capita_2026_est": {
+        "gdp_per_capita_2026_working": {
             "value": 1362.0,
-            "source": "2026 nominal GDP per capita reference anchor (verify official WDI/BoT vintage)",
+            "source": "Working 2026 nominal GDP/capita sensitivity anchor (verify NBS/BoT vintage)",
         },
         "custom": {
             "value": 500.0,
@@ -61,12 +67,12 @@ DEFAULT_PARAMS_CFG = {
 }
 
 PKGS = {
-    "Status Quo (No New Package)": (1.00, 0.0, 0.0, 0.00, 0.0, 0.0, 0.25, 0.75),
-    "IPC Bundle (WHO Core)": (0.72, 6.8, 0.0, 0.00, 14000.0, 5.0, 0.35, 0.65),
-    "Hospital AMS (TZ & WHO AWaRe)": (0.68, 8.5, 0.0, 0.00, 16500.0, 14.0, 0.25, 0.75),
-    "Rapid Culture/AST (CDC)": (0.64, 13.2, 0.0, 0.00, 24000.0, 18.0, 0.55, 0.45),
-    "Vet Biosecurity (One Health)": (0.84, 0.0, 3.2, 0.45, 18000.0, 4.0, 0.40, 0.60),
-    "Integrated One Health (NAP-AMR)": (0.54, 19.5, 3.2, 0.65, 36000.0, 22.0, 0.35, 0.65),
+    "Status Quo (No New Package)": (1.00, 0.0, 0.0, 0.00, 0.0, 0.0, 0.25),
+    "IPC Bundle (WHO Core)": (0.72, 6.8, 0.0, 0.00, 14000.0, 5.0, 0.35),
+    "Hospital AMS (TZ & WHO AWaRe)": (0.68, 8.5, 0.0, 0.00, 16500.0, 14.0, 0.25),
+    "Rapid Culture/AST (CDC)": (0.64, 13.2, 0.0, 0.00, 24000.0, 18.0, 0.55),
+    "Vet Biosecurity (One Health)": (0.84, 0.0, 3.2, 0.45, 18000.0, 4.0, 0.40),
+    "Integrated One Health (NAP-AMR)": (0.54, 19.5, 3.2, 0.65, 36000.0, 22.0, 0.35),
 }
 
 SEED_FACS = [
@@ -117,9 +123,9 @@ CHEERS_2022_TABLE = pd.DataFrame([
     {"Item": "1–2. Title & Abstract", "Status": "Compliant", "Notes": "Tanzania 35-hospital AMR HTA, CUA, BIA & One Health"},
     {"Item": "5. Perspective", "Status": "Compliant", "Notes": "Societal (One Health) & Healthcare Payer"},
     {"Item": "13. Discounting & Inflation", "Status": "Compliant", "Notes": "3% real discounting; separate nominal BIA uplift"},
-    {"Item": "16. Analytics & Uncertainty", "Status": "Compliant", "Notes": "Multi-strategy PSA, CEAC, CEAF, EVPI, Frontier"},
+    {"Item": "16. Analytics & Uncertainty", "Status": "Compliant", "Notes": "Multi-strategy PSA, CEAC, CEAF, EVPI, Tornado, Frontier"},
     {"Item": "20. Distributional Equity", "Status": "Compliant", "Notes": "Rural-weighted NMB + tier coverage equity audit"},
-    {"Item": "24. Governance & Conflicts", "Status": "Compliant", "Notes": "pbkdf2_hmac auth, Draft/Approved, audit_log"},
+    {"Item": "24. Governance & Conflicts", "Status": "Compliant", "Notes": "pbkdf2_hmac auth, Approved-default gating, audit_log"},
 ])
 
 
@@ -137,9 +143,9 @@ def verify_password(password: str, stored: str) -> bool:
   return secrets.compare_digest(candidate, dk_hex)
 
 
-def get_users() -> dict:
+def get_users() -> tuple[dict, bool]:
   if "auth_users" in st.secrets:
-    return dict(st.secrets["auth_users"])
+    return dict(st.secrets["auth_users"]), False
   demo_plain = {
       "hepia_admin": ("HEPIA2026", "Lead Health Economist", "HEPIA Consultancy", "Admin", "ALL"),
       "moh_tanzania": ("MOH2026", "NAP-AMR Coordinator", "Ministry of Health Tanzania", "Executive", "ALL"),
@@ -151,7 +157,7 @@ def get_users() -> dict:
   return {
       u: {"hash": hash_password(pw), "name": name, "org": org, "role": role, "fac": fac}
       for u, (pw, name, org, role, fac) in demo_plain.items()
-  }
+  }, True
 
 
 def ensure_columns(cur: sqlite3.Cursor, table: str, cols_ddl: dict[str, str]):
@@ -174,23 +180,12 @@ def init_db(db_path: str):
       "id INTEGER PRIMARY KEY AUTOINCREMENT, fac TEXT, bug TEXT, d1 TEXT, aw1 TEXT, "
       "tst REAL, rn REAL, d2 TEXT, aw2 TEXT, tzs REAL, dys REAL)"
   )
-  ensure_columns(cur, "facs", {
-      "is_rural": "INTEGER DEFAULT 1",
-      "status": "TEXT DEFAULT 'Draft'",
-  })
+  ensure_columns(cur, "facs", {"is_rural": "INTEGER DEFAULT 1", "status": "TEXT DEFAULT 'Draft'"})
   ensure_columns(cur, "bugs", {
-      "sector": "TEXT DEFAULT 'Human'",
-      "origin": "TEXT DEFAULT 'HAI'",
-      "specimen": "TEXT DEFAULT 'BLD'",
-      "loinc_code": "TEXT DEFAULT ''",
-      "whonet_org": "TEXT DEFAULT ''",
-      "snomed_org": "TEXT DEFAULT ''",
-      "ast_std": "TEXT DEFAULT 'CLSI'",
-      "phenotype": "TEXT DEFAULT ''",
-      "atc_d1": "TEXT DEFAULT ''",
-      "atc_d2": "TEXT DEFAULT ''",
-      "ddd_per_1k": "REAL DEFAULT 0.0",
-      "ref_status": "TEXT DEFAULT 'OK'",
+      "sector": "TEXT DEFAULT 'Human'", "origin": "TEXT DEFAULT 'HAI'", "specimen": "TEXT DEFAULT 'BLD'",
+      "loinc_code": "TEXT DEFAULT ''", "whonet_org": "TEXT DEFAULT ''", "snomed_org": "TEXT DEFAULT ''",
+      "ast_std": "TEXT DEFAULT 'CLSI'", "phenotype": "TEXT DEFAULT ''", "atc_d1": "TEXT DEFAULT ''",
+      "atc_d2": "TEXT DEFAULT ''", "ddd_per_1k": "REAL DEFAULT 0.0", "ref_status": "TEXT DEFAULT 'OK'",
       "status": "TEXT DEFAULT 'Draft'",
   })
   cur.execute(
@@ -228,7 +223,6 @@ def init_db(db_path: str):
         "CREATE INDEX IF NOT EXISTS idx_bugs_strict_dedup_nonunique "
         "ON bugs(fac, bug, sector, specimen, ast_std, d1, d2, tst, rn)"
     )
-
   if cur.execute("SELECT COUNT(*) FROM facs").fetchone()[0] == 0:
     cur.executemany("INSERT OR IGNORE INTO facs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", SEED_FACS)
   if cur.execute("SELECT COUNT(*) FROM bugs").fetchone()[0] == 0:
@@ -329,16 +323,15 @@ def simulate_markov(
     )
     df = 1.0 / ((1.0 + dr) ** (t - 0.5))
     inf_f = (1.0 + ir) ** (t - 1)
-    yr_outlay_real = prog_real
     da = ((ir0 * float(p_cfg["daly_ir"]["value"]) + is0 * float(p_cfg["daly_is"]["value"]))
           - (ir1 * float(p_cfg["daly_ir"]["value"]) + is1 * float(p_cfg["daly_is"]["value"]))) * df
     qg = ((s1 * float(p_cfg["util_s"]["value"]) + is1 * float(p_cfg["util_is"]["value"]) + ir1 * float(p_cfg["util_ir"]["value"]) + r1 * float(p_cfg["util_r"]["value"]))
           - (s0 * float(p_cfg["util_s"]["value"]) + is0 * float(p_cfg["util_is"]["value"]) + ir0 * float(p_cfg["util_ir"]["value"]) + r0 * float(p_cfg["util_r"]["value"]))) * df
     off_real = ((is0 * mis + ir0 * (mir + prod_real)) - (is1 * mis + ir1 * (mir + prod_real))) + live_real
-    nu_real = yr_outlay_real - off_real
+    nu_real = prog_real - off_real
     dalys += da; qalys += qg
     cd += nu_real * df; cu_real += nu_real
-    cu_nom += nu_real * inf_f; gross_nom += yr_outlay_real * inf_f
+    cu_nom += nu_real * inf_f; gross_nom += prog_real * inf_f
     av += ir0 - ir1
     rows.append({
         "Year": f"Yr {t:02d}", "Ir_SQ": round(ir0, 1), "Ir_Int": round(ir1, 1),
@@ -353,8 +346,8 @@ def simulate_markov(
   eq_mult = (1.0 - rural_share) + rural_share * float(p_cfg["equity_weight_rural"]["value"])
   return {
       "cd": cd, "cu_real": cu_real, "cu_nom": cu_nom, "gross10_real": prog_real * 10.0,
-      "gross10_nom": gross_nom, "dalys": dalys, "eff": eff, "icer": icer,
-      "nmb": nmb, "eq_nmb": (eff * eq_mult) * wtp_usd - cd, "av": av,
+      "gross10_nom": gross_nom, "yr1_gross_usd": prog_real, "dalys": dalys, "eff": eff,
+      "icer": icer, "nmb": nmb, "eq_nmb": (eff * eq_mult) * wtp_usd - cd, "av": av,
       "cfr0": cfr0 * 100, "cfr1": cfr1 * 100, "tr": pd.DataFrame(rows),
   }
 
@@ -405,10 +398,13 @@ def validate_whonet_row(parts: list[str]) -> tuple[bool, str]:
 init_db(DB_PATH)
 cfg = load_params(DB_PATH)
 p_cfg = cfg["model_params"]
-users = get_users()
+users, using_demo_fallback = get_users()
 
 if "usr" not in st.session_state:
   st.title("🇹🇿 Tanzania National AMR HTA & One Health")
+  st.caption(DATA_VINTAGE_NOTE)
+  if using_demo_fallback:
+    st.warning("Using fallback demo credentials. For production, store salted pbkdf2_hmac hashes in `.streamlit/secrets.toml`.")
   u = st.text_input("Username", placeholder="hepia_admin")
   pw = st.text_input("Password", type="password")
   if st.button("Sign In", type="primary"):
@@ -419,13 +415,13 @@ if "usr" not in st.session_state:
       st.rerun()
     else:
       st.error("Invalid credentials")
-  st.info("**Demo:** `hepia_admin` / `HEPIA2026` | `moh_tanzania` / `MOH2026` | `cdc_who_partner` / `PARTNER2026` | `dodoma_rrh` / `DODOMA2026`")
   st.stop()
 
 usr = st.session_state["usr"]
-st.title("🇹🇿 Tanzania National AMR HTA & One Health")
-st.caption(f"**{usr['name']}** | {usr['org']} (`{usr['role']}`)")
-if st.button("Sign Out"):
+top_l, top_r = st.columns([5, 1])
+top_l.title("🇹🇿 Tanzania National AMR HTA & One Health")
+top_l.caption(f"**{usr['name']}** | {usr['org']} (`{usr['role']}`) | {DATA_VINTAGE_NOTE}")
+if top_r.button("Sign Out"):
   del st.session_state["usr"]
   st.rerun()
 
@@ -440,28 +436,39 @@ conn.close()
 pkg_opts = [k for k in PKGS if k != "Status Quo (No New Package)"]
 c1, c2, c3, c4 = st.columns(4)
 scope_opts = [usr["fac"]] if usr["role"] == "Facility" else ["ALL FACILITIES (35 Referral Hospitals)"] + facs_df["name"].tolist()
-scope = c1.selectbox("Scope", scope_opts)
-pkg = c2.selectbox("Package", pkg_opts, index=min(4, len(pkg_opts) - 1))
-wtp_key = c3.selectbox("WTP Benchmark", list(cfg["wtp_benchmarks_usd"].keys()), index=1)
+scope = c1.selectbox("1. Scope", scope_opts)
+pkg = c2.selectbox("2. Policy Package", pkg_opts, index=min(4, len(pkg_opts) - 1))
+wtp_key = c3.selectbox("3. WTP Benchmark", list(cfg["wtp_benchmarks_usd"].keys()), index=1)
 wtp_usd = c4.number_input("WTP (USD/unit)", value=float(cfg["wtp_benchmarks_usd"][wtp_key]["value"]), min_value=10.0, step=25.0)
 st.caption(cfg["wtp_benchmarks_usd"][wtp_key]["source"])
 
 b1, b2, b3, b4 = st.columns(4)
 curr = b1.selectbox("Currency", ["TZS", "USD"])
 persp = b2.selectbox("Perspective", ["Societal (One Health)", "Healthcare Payer"])
-met = b3.selectbox("Metric", ["DALYs Averted", "QALYs Gained"])
+met = b3.selectbox("Health Metric", ["DALYs Averted", "QALYs Gained"])
 fx = b4.number_input("BoT FX (TZS/USD)", value=float(cfg["meta"]["default_fx_tzs_per_usd"]), step=10.0)
 
-i1, i2, i3, i4 = st.columns(4)
+i1, i2, i3, i4, i5, i6 = st.columns(6)
 dr = i1.number_input("Discount Rate", value=float(cfg["meta"]["discount_rate"]), min_value=0.0, max_value=0.12, step=0.005)
-ir = i2.number_input("Inflation Rate (BIA)", value=float(cfg["meta"]["default_inflation_rate"]), min_value=0.0, max_value=0.25, step=0.005)
-uplift = i3.number_input("Base-Year Uplift Factor", value=1.0, min_value=0.5, max_value=3.0, step=0.01)
+ir = i2.number_input("Inflation (BIA)", value=float(cfg["meta"]["default_inflation_rate"]), min_value=0.0, max_value=0.25, step=0.005)
+uplift = i3.number_input("Base Uplift", value=1.0, min_value=0.5, max_value=3.0, step=0.01)
+n_psa = i4.selectbox("PSA Draws", [200, 500, 1000], index=1)
 env_mean_esbl = float(env_df["esbl_pct"].mean()) if not env_df.empty else 0.0
-couple_env = i4.checkbox("Couple Tricycle ESBL Spillover", value=True)
+couple_env = i5.checkbox("Tricycle Spillover", value=True)
+include_drafts = i6.checkbox("Include Drafts", value=False)
 env_coupling = (env_mean_esbl / 100.0 * 0.25) if couple_env else 0.0
 
-sub_f = facs_df if scope.startswith("ALL FACILITIES") else facs_df[facs_df["name"] == scope]
+scoped_f = facs_df if scope.startswith("ALL FACILITIES") else facs_df[facs_df["name"] == scope]
+approved_f = scoped_f[scoped_f["status"] == "Approved"]
+sub_f = scoped_f if (include_drafts or approved_f.empty) else approved_f
+if approved_f.empty and not include_drafts:
+  st.warning("SEED / DRAFT SENSITIVITY MODE: No Approved rows match this scope; showing Draft/seeded rows for exploration.")
+elif include_drafts:
+  st.warning("DRAFT / SENSITIVITY MODE ACTIVE: Unverified Draft rows are included in headline outputs.")
+
 sub_b = bugs_df.copy() if scope.startswith("ALL FACILITIES") else bugs_df[bugs_df["fac"] == scope].copy()
+if not include_drafts and not sub_b.empty:
+  sub_b = sub_b[sub_b["status"] == "Approved"].copy()
 if not sub_b.empty:
   sub_b["Res_%"] = (sub_b["rn"] / sub_b["tst"].replace(0, 1) * 100).round(1)
   sub_b["Spend_TZS"] = sub_b["rn"] * sub_b["tzs"] * uplift
@@ -474,12 +481,10 @@ pr = float(np.clip(sub_f["res"].sum() / max(1.0, pop), 0.01, 0.5)) if not sub_f.
 mis = float((sub_f["susc"] * sub_f["cs"]).sum() / max(1.0, sub_f["susc"].sum())) * uplift / fx if not sub_f.empty else 95.0
 mir = float((sub_f["res"] * sub_f["cr"]).sum() / max(1.0, sub_f["res"].sum())) * uplift / fx if not sub_f.empty else 410.0
 
-rr, cp, ca, sr, fc, acc_g, cap_s, _ = PKGS[pkg]
+rr, cp, ca, sr, fc, acc_g, cap_s = PKGS[pkg]
 base = simulate_markov(pop, herd, ps, pr, mis, mir, rr, cp, ca, sr, fc * max(1, len(sub_f)), cap_s, persp, met, wtp_usd, dr, ir, uplift, p_cfg, rural_share, env_coupling)
 
-# Multi-strategy PSA (200 draws per package for CEAC, CEAF & EVPI)
 rng = np.random.default_rng(42)
-n_psa = 200
 pkg_names = list(PKGS.keys())
 eff_matrix = np.zeros((n_psa, len(pkg_names)))
 cost_matrix = np.zeros((n_psa, len(pkg_names)))
@@ -488,7 +493,7 @@ for d in range(n_psa):
   pr_s = float(np.clip(pr * np.exp(rng.normal(0, 0.15)), 0.01, 0.45))
   mir_s = float(mir * np.exp(rng.normal(0, 0.18)))
   for j, k in enumerate(pkg_names):
-    rv, cpv, cav, srv, fcv, _, caps_v, _ = PKGS[k]
+    rv, cpv, cav, srv, fcv, _, caps_v = PKGS[k]
     rr_s = 1.0 if rv == 1.0 else float(np.clip(rv * np.exp(rng.normal(0, 0.12)), 0.25, 0.98))
     out = simulate_markov(pop, herd, ps, pr_s, mis, mir_s, rr_s, cpv, cav, srv, fcv * max(1, len(sub_f)), caps_v, persp, met, wtp_usd, dr, ir, uplift, p_tmp, rural_share, env_coupling)
     eff_matrix[d, j] = out["eff"]
@@ -511,12 +516,13 @@ k4.metric("Net Monetary Benefit", fmt(base["nmb"]))
 k5.metric("WHO Access Share", f"{acc_n:.1f}% (≥60%)")
 k6.metric("PSA Prob CE vs SQ | EVPI", f"{prob_ce:.1f}% | {fmt(evpi)}")
 
-tab1, tab2, tab3, tab4, tab5 = st.tabs([
+tab0, tab1, tab2, tab3, tab4, tab5 = st.tabs([
+    "0. Ministerial Brief",
     "1. Frontier, CEAC & CEAF",
-    "2. Multi-Payer BIA & Scaling",
+    "2. Multi-Payer BIA & Export",
     "3. Validation & Equity",
     "4. One Health Import & QA",
-    "5. Params, Sign-Off & Audit",
+    "5. Params, Sign-Off & Backup",
 ])
 
 fdf = compute_frontier(pd.DataFrame([
@@ -528,27 +534,44 @@ fdf = compute_frontier(pd.DataFrame([
     for k, v in PKGS.items()
 ]))
 
+with tab0:
+  fiscal_pct = (base["gross10_nom"] * fx) / NAP_AMR_ENVELOPE_TZS * 100.0
+  st.subheader("Executive Ask — Minister of Health, Treasury & Donors")
+  e1, e2, e3 = st.columns(3)
+  e1.metric("Year-1 Gross Ask", fmt(base["yr1_gross_usd"]))
+  e2.metric("10-Yr Nominal BIA vs NAP-AMR Ref", f"{fiscal_pct:.1f}% of TZS 61.54B")
+  e3.metric("30-Day CFR Reduction", f"{base['cfr0']:.1f}% → {base['cfr1']:.1f}%")
+  brief_md = (
+      f"# Tanzania AMR HTA Executive Brief ({scope})\n"
+      f"- **Package:** {pkg} | **Perspective:** {persp} | **Mode:** {'Draft/Sensitivity' if include_drafts else 'Approved-first'}\n"
+      f"- **The Ask:** Year-1 gross outlay {fmt(base['yr1_gross_usd'])}; 10-yr nominal BIA {fmt(base['gross10_nom'])} ({fiscal_pct:.1f}% of TZS 61.54B NAP-AMR 2023–2028 reference).\n"
+      f"- **Expected Return:** {base['eff']:,.1f} {met}; ICER {fmt(base['icer'])}; Rural-equity NMB {fmt(base['eq_nmb'])}.\n"
+      f"- **Governance & Risks:** Transition donor share to domestic NHIF/MoH over Years 3–7; download DB snapshot after approvals on cloud hosts.\n"
+  )
+  st.markdown(brief_md)
+  st.download_button("📄 Download Executive Brief (.md)", brief_md, "Tanzania_AMR_Executive_Brief.md")
+
 with tab1:
-  st.subheader("Cost-Effectiveness Frontier (Strict & Extended Dominance)")
   st.scatter_chart(fdf, x="Effect", y="Inc_Cost_USD", color="Status")
   st.table(fdf)
-  st.subheader("Multi-Strategy CEAC & CEAF")
   ceaf_rows = []
-  for w in [0, 101, 250, 500, 800, 1153, 1362, 2000]:
+  for w in [0, 101, 250, 500, 800, 1319, 1362, 2000]:
     nmb_w = eff_matrix * w - cost_matrix
     best_idx = nmb_w.argmax(axis=1)
     probs = {k: round(float((best_idx == j).mean() * 100), 1) for j, k in enumerate(pkg_names)}
-    mean_nmbs = nmb_w.mean(axis=0)
-    opt_idx = int(mean_nmbs.argmax())
-    ceaf_rows.append({
-        "WTP_USD": w,
-        "CEAF_Optimal_Pkg": pkg_names[opt_idx],
-        "CEAF_Prob_%": probs[pkg_names[opt_idx]],
-        f"{pkg}_Prob_%": probs[pkg],
-    })
+    opt_idx = int(nmb_w.mean(axis=0).argmax())
+    ceaf_rows.append({"WTP_USD": w, "CEAF_Optimal_Pkg": pkg_names[opt_idx], "CEAF_Prob_%": probs[pkg_names[opt_idx]], f"{pkg}_Prob_%": probs[pkg]})
   ceaf_df = pd.DataFrame(ceaf_rows)
   st.line_chart(ceaf_df.set_index("WTP_USD")[["CEAF_Prob_%", f"{pkg}_Prob_%"]])
   st.table(ceaf_df)
+  tornado_rows = []
+  for k_p in ["inapp_sq", "cfr_inapp_add", "daly_ir", "prod_loss_usd", "equity_weight_rural"]:
+    p_lo = {k: dict(v) for k, v in p_cfg.items()}; p_lo[k_p]["value"] = float(p_cfg[k_p]["value"]) * 0.8
+    p_hi = {k: dict(v) for k, v in p_cfg.items()}; p_hi[k_p]["value"] = float(p_cfg[k_p]["value"]) * 1.2
+    n_lo = simulate_markov(pop, herd, ps, pr, mis, mir, rr, cp, ca, sr, fc * max(1, len(sub_f)), cap_s, persp, met, wtp_usd, dr, ir, uplift, p_lo, rural_share, env_coupling)["nmb"]
+    n_hi = simulate_markov(pop, herd, ps, pr, mis, mir, rr, cp, ca, sr, fc * max(1, len(sub_f)), cap_s, persp, met, wtp_usd, dr, ir, uplift, p_hi, rural_share, env_coupling)["nmb"]
+    tornado_rows.append({"Parameter": k_p, "Swing_USD": round(abs(n_hi - n_lo), 1)})
+  st.bar_chart(pd.DataFrame(tornado_rows).sort_values("Swing_USD", ascending=False).set_index("Parameter"))
 
 with tab2:
   bia_basis = st.radio("BIA Basis", ["Nominal (Inflation-Adjusted)", f"Real (Constant {cfg['meta']['base_year']})"], horizontal=True)
@@ -568,10 +591,9 @@ with tab2:
       {"Funding Source": "Out-of-Pocket", "Share_%": s_oop, "10Yr_Outlay": fmt(gross_base * s_oop / 100.0)},
   ])
   st.table(payer_df)
-
   buf = io.BytesIO()
   with pd.ExcelWriter(buf, engine="openpyxl") as w:
-    sub_f.to_excel(w, sheet_name="Facilities", index=False)
+    scoped_f.to_excel(w, sheet_name="Facilities", index=False)
     sub_b.to_excel(w, sheet_name="Bug_Drug_AWaRe", index=False)
     env_df.to_excel(w, sheet_name="One_Health_Tricycle", index=False)
     fdf.to_excel(w, sheet_name="Frontier_ICER", index=False)
@@ -582,7 +604,7 @@ with tab2:
   st.download_button("📥 Export Complete 8-Sheet HTA Dossier (.xlsx)", buf.getvalue(), "Tanzania_AMR_HTA_Golden.xlsx")
 
 with tab3:
-  st.write(f"Observed AMR rate: **{pr*100:.1f}%** | Status-quo 30-day CFR: **{base['cfr0']:.1f}%** | Intervention CFR: **{base['cfr1']:.1f}%** | Rural share: **{rural_share*100:.1f}%**")
+  st.write(f"Observed AMR rate: **{pr*100:.1f}%** | 30-day CFR: **{base['cfr0']:.1f}% → {base['cfr1']:.1f}%** | Rural share: **{rural_share*100:.1f}%**")
   st.write(f"Standard NMB: **{fmt(base['nmb'])}** | Rural-Equity-Weighted NMB: **{fmt(base['eq_nmb'])}**")
   st.dataframe(CHEERS_2022_TABLE, use_container_width=True)
   st.download_button("Download CHEERS 2022 Table (.csv)", CHEERS_2022_TABLE.to_csv(index=False), "CHEERS_2022_checklist.csv")
@@ -618,7 +640,11 @@ with tab4:
   st.dataframe(env_df, use_container_width=True)
 
 with tab5:
-  st.subheader("Parameter Registry & Citations")
+  st.info(f"SQLite path: `{DB_PATH}`. Export `.xlsx` and download the SQLite snapshot below after approval rounds.")
+  if os.path.exists(DB_PATH):
+    with open(DB_PATH, "rb") as dbf:
+      st.download_button("🗄️ Download SQLite DB Snapshot (.db)", dbf.read(), "tanzania_35_hospitals_snapshot.db")
+  st.download_button("⚙️ Export params.json", json.dumps(cfg, indent=2), "params.json")
   st.dataframe(params_df, use_container_width=True)
   if usr["role"] in {"Admin", "Executive"}:
     p_key = st.selectbox("Update Parameter", params_df["key"].tolist())
@@ -634,5 +660,4 @@ with tab5:
       c.execute("UPDATE bugs SET status='Approved' WHERE status='Draft'")
       c.commit(); c.close()
       log_audit(usr["u"], "APPROVE_BUGS", "Approved draft antibiograms"); st.rerun()
-  st.subheader("Governance Audit Log")
   st.dataframe(audit_df, use_container_width=True)
