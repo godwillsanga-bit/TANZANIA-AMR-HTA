@@ -128,6 +128,27 @@ st.markdown(
       .pill-reserve{ border-left: 4px solid #dc2626; }
       .pill-label  { font-size: 0.78rem; font-weight: 700; color: #36504a; }
       .pill-val    { font-family: 'JetBrains Mono', monospace; font-size: 0.92rem; font-weight: 600; }
+      .brief-card {
+        background: #ffffff;
+        border: 1px solid #d6e6e1;
+        border-left: 5px solid #154e73;
+        border-radius: 14px;
+        padding: 16px 20px;
+        margin-top: 12px;
+        box-shadow: 0 4px 14px rgba(15, 36, 33, 0.04);
+      }
+      .brief-card h4 {
+        margin: 0 0 8px 0;
+        color: #093d33;
+        font-size: 1rem;
+      }
+      .brief-card ul {
+        margin: 0;
+        padding-left: 18px;
+        color: #24403a;
+        line-height: 1.55;
+        font-size: 0.92rem;
+      }
       .stTabs [data-baseweb="tab-list"] {
         gap: 6px;
         background: #e7f0ed;
@@ -438,6 +459,7 @@ def load_params(db_path: str) -> dict:
 
 
 def compute_amr_decision_tree(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame, p_cfg: dict, fx: float, uplift: float, ast_cov: float, conc_boost: float):
+    fx = max(1.0, float(fx))
     if sir_df.empty:
         p_s, p_i, p_r = 0.40, 0.15, 0.45
         avg_drug_tzs = 65000.0 * uplift
@@ -457,8 +479,6 @@ def compute_amr_decision_tree(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame,
         tot_a = max(1.0, float(aware_grp.sum()))
         aware_shares = {k: round(float(aware_grp.get(k, 0.0)) / tot_a * 100.0, 1) for k in ["Access", "Watch", "Reserve"]}
 
-    # Realistic AMR clinical branches:
-    # AST-guided cases achieve higher concordance & timely escalation; empirical cases risk discordant therapy
     p_concordant_r = float(np.clip(0.32 + 0.45 * ast_cov + conc_boost * 0.5, 0.25, 0.90))
     p_discordant_r = 1.0 - p_concordant_r
     p_escalate_reserve = float(np.clip(p_r * (0.45 + 0.35 * ast_cov), 0.05, 0.85))
@@ -473,7 +493,6 @@ def compute_amr_decision_tree(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame,
     cfr_r_disc = min(0.95, cfr_base + cfr_r_pen * 1.15)
     cfr_r = p_concordant_r * cfr_r_conc + p_discordant_r * cfr_r_disc
 
-    # Realistic costs (USD): drug course + complications/LOS penalty on discordant/Reserve branches
     ast_fee_usd = (18000.0 * uplift) / fx * ast_cov
     cost_s_usd = avg_drug_tzs / fx + ast_fee_usd
     cost_i_usd = (avg_drug_tzs * 1.75) / fx + ast_fee_usd
@@ -495,7 +514,8 @@ def compute_amr_decision_tree(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame,
         "cfr_s": cfr_s, "cfr_i": cfr_i,
         "cfr_r_conc": cfr_r_conc, "cfr_r_disc": cfr_r_disc, "cfr_r": cfr_r,
         "cost_s_usd": cost_s_usd, "cost_i_usd": cost_i_usd,
-        "cost_r_conc_usd": cost_r_conc_usd, "cost_r_disc_usd": cost_r_disc_usd, "cost_r": cost_r,
+        "cost_r_conc_usd": cost_r_conc_usd, "cost_r_disc_usd": cost_r_disc_usd,
+        "cost_r": cost_r, "cost_r_usd": cost_r,
         "expected_cfr": expected_cfr,
         "expected_cost_usd": expected_cost_usd,
         "expected_los": expected_los,
@@ -714,7 +734,7 @@ rural_share = float(sub_f["is_rural"].mean()) if not sub_f.empty else 0.65
 ps = float(np.clip(dt["p_s"] * 0.30, 0.01, 0.6))
 pr = float(np.clip((dt["p_r"] + 0.5 * dt["p_i"]) * 0.30, 0.01, 0.5))
 mis = dt["cost_s_usd"]
-mir = dt["cost_r_usd"]
+mir = dt.get("cost_r_usd", dt["cost_r"])
 fac_count = max(1, len(sub_f))
 
 base = simulate_markov(pop, herd, ps, pr, mis, mir, rr, cp, ca, sr, fc * fac_count, cap_s, persp, met, wtp_usd, dr, ir, uplift, p_cfg, rural_share, 0.0, dt["expected_cfr"])
@@ -756,6 +776,20 @@ tab0, tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "4. Facility S/I/R & Drug Costs",
     "5. Ministry, Donors & Auth",
 ])
+
+fiscal_pct = (base["gross10_nom"] * fx) / max(1.0, nap_env_tzs) * 100.0
+ce_verdict = (
+    "Cost-effective vs. WTP threshold"
+    if (not pd.isna(base["icer"]) and base["icer"] <= wtp_usd)
+    else "Above WTP threshold — review phased roll-out or co-financing"
+)
+summary_rows = [
+    {"Dimension": "Scope & Package", "Finding": f"{scope} | {pkg} ({persp})"},
+    {"Dimension": "Microbiological Burden", "Finding": f"{dt['total_isolates']:,} isolates; S/I/R {dt['p_s']*100:.1f}%/{dt['p_i']*100:.1f}%/{dt['p_r']*100:.1f}%; AST coverage {dt['ast_cov']*100:.0f}%"},
+    {"Dimension": "Acute Tree Handoff", "Finding": f"Expected CFR {dt['expected_cfr']*100:.1f}% -> Markov {base['cfr1']:.1f}%; Est. LOS {dt['expected_los']:.1f} days; Acute cost {fmt(dt['expected_cost_usd'])}"},
+    {"Dimension": "10-Yr CUA & PSA", "Finding": f"ΔC {fmt(base['cd'])}; {met} {base['eff']:,.1f}; ICER {fmt(base['icer'])} (WTP ${wtp_usd:,.0f}); PSA CE% {prob_ce:.1f}% ({ce_verdict})"},
+    {"Dimension": "NAP-AMR Fiscal Space", "Finding": f"10-Yr Nominal BIA is {fiscal_pct:.1f}% of TZS {nap_env_tzs/1e9:.2f}B reference envelope"},
+]
 
 with tab0:
     st.subheader("Realistic AMR Clinical & Microbiological Decision Tree")
@@ -807,8 +841,17 @@ with tab0:
         f"(Markov post-intervention CFR = **{base['cfr1']:.1f}%** under `{pkg}`) · "
         f"Expected Acute Cost = **{fmt(dt['expected_cost_usd'])}** · Reserve Escalation Share = **{dt['p_escalate_reserve']*100:.1f}%**"
     )
-    fiscal_pct = (base["gross10_nom"] * fx) / max(1.0, nap_env_tzs) * 100.0
     st.metric("10-Yr Nominal BIA vs NAP-AMR Envelope", f"{fiscal_pct:.1f}% of TZS {nap_env_tzs/1e9:.2f}B")
+
+    st.markdown(
+        f'<div class="brief-card"><h4>Executive Summary & Policy Interpretation</h4><ul>'
+        f'<li><strong>Clinical Stewardship:</strong> Under <code>{pkg}</code>, AST-guided concordance reaches <strong>{dt["p_concordant_r"]*100:.0f}%</strong> on resistant isolates, curbing discordant mortality (<strong>{dt["cfr_r_disc"]*100:.1f}%</strong>) and compressing average LOS to <strong>{dt["expected_los"]:.1f} days</strong>.</li>'
+        f'<li><strong>Value for Money:</strong> 10-year discounted ΔC is <strong>{fmt(base["cd"])}</strong> for <strong>{base["eff"]:,.1f}</strong> {met} (ICER <strong>{fmt(base["icer"])}</strong>; PSA probability cost-effective vs. Status Quo: <strong>{prob_ce:.1f}%</strong>). <em>{ce_verdict}.</em></li>'
+        f'<li><strong>Fiscal & Governance Note:</strong> Nominal 10-year BIA equals <strong>{fiscal_pct:.1f}%</strong> of the NAP-AMR 2023–2028 reference envelope. Reconcile catalog course prices against MSD/NHIF invoices and apply <code>LOW_N&lt;30</code> suppression checks for small hospital strata.</li>'
+        f'</ul></div>',
+        unsafe_allow_html=True,
+    )
+    st.table(pd.DataFrame(summary_rows))
 
 with tab1:
     st.scatter_chart(fdf, x="Effect", y="Inc_Cost_USD", color="Status")
@@ -842,6 +885,7 @@ with tab2:
 
     buf = io.BytesIO()
     with pd.ExcelWriter(buf, engine="openpyxl") as w:
+        pd.DataFrame(summary_rows).to_excel(w, sheet_name="Executive_Summary", index=False)
         scoped_f.to_excel(w, sheet_name="Facilities", index=False)
         sub_sir.to_excel(w, sheet_name="Facility_SIR_Data", index=False)
         drug_costs_df.to_excel(w, sheet_name="Drug_Costs", index=False)
@@ -850,7 +894,7 @@ with tab2:
         payer_df.to_excel(w, sheet_name="Multi_Payer_BIA", index=False)
         donor_df.to_excel(w, sheet_name="Donor_Config", index=False)
         audit_df.to_excel(w, sheet_name="Audit_Log", index=False)
-    st.download_button("📥 Export Complete 8-Sheet HTA Dossier (.xlsx)", buf.getvalue(), "Tanzania_AMR_HTA_Live.xlsx", key="dl_xlsx_btn")
+    st.download_button("📥 Export Complete 9-Sheet HTA Dossier (.xlsx)", buf.getvalue(), "Tanzania_AMR_HTA_Live.xlsx", key="dl_xlsx_btn")
 
 with tab3:
     st.dataframe(CHEERS_2022_TABLE, use_container_width=True)
