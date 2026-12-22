@@ -1391,10 +1391,7 @@ with tab5:
             st.success("Starter accounts re-seeded.")
             st.rerun()
 
-    if os.path.exists(DB_PATH):
-        with open(DB_PATH, "rb") as dbf:
-            st.download_button("🗄️ Download Live SQLite Snapshot (.db)", dbf.read(), "tanzania_35_hospitals_v2_snapshot.db", key="dl_db_btn")
-    st.dataframe(audit_df, use_container_width=True)
+    
     if os.path.exists(DB_PATH):
         with open(DB_PATH, "rb") as dbf:
             st.download_button("🗄️ Download Live SQLite Snapshot (.db)", dbf.read(), "tanzania_35_hospitals_v2_snapshot.db", key="dl_db_btn")
