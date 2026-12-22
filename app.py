@@ -1139,13 +1139,6 @@ with tab1:
         ceaf_rows.append({"WTP_USD": w, "CEAF_Optimal_Pkg": pkg_names[opt_idx], "CEAF_Prob_%": probs[pkg_names[opt_idx]], f"{pkg}_Prob_%": probs[pkg]})
     st.table(pd.DataFrame(ceaf_rows))
 
-            for w in:
-        nmb_w = eff_matrix * w - cost_matrix
-        best_idx = nmb_w.argmax(axis=1)
-        probs = {k: round(float((best_idx == j).mean() * 100), 1) for j, k in enumerate(pkg_names)}
-        opt_idx = int(nmb_w.mean(axis=0).argmax())
-        ceaf_rows.append({"WTP_USD": w, "CEAF_Optimal_Pkg": pkg_names[opt_idx], "CEAF_Prob_%": probs[pkg_names[opt_idx]], f"{pkg}_Prob_%": probs[pkg]})
-    st.table(pd.DataFrame(ceaf_rows))
 
 with tab2:
     st.subheader(f"10-Year Budget Trajectory & Cross-Ministerial One Health Payer Split — {scope}")
