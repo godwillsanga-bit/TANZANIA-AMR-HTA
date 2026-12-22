@@ -741,14 +741,26 @@ def compute_stedi_strides(base_out: dict, dt: dict, acc_g: float, sr: float, env
     diversity_usd = health_val_usd * (0.14 + 0.005 * acc_g)
     insurance_usd = health_val_usd * (0.18 + 0.10 * dt["p_r"])
     return pd.DataFrame([
-        {"STEDI / STRIDES Element": "Spectrum Value", "Mechanism in TZ Guideline": "De-escalation from Watch/Reserve (Ceftriaxone/Meropenem) to Access antibiotics (Sec. 4.3 & 4.6)", "Attributed_Value_USD": round(spectrum_usd, 1)},
-        {"STEDI / STRIDES Element": "Transmission Value", "Mechanism in TZ Guideline": "Halting resistant spread across ICU/surgical wards, farms, ADDOs & water effluents (Sec. 4.2 & IPC)", "Attributed_Value_USD": round(transmission_usd, 1)},
-        {"STEDI / STRIDES Element": "Enablement Value", "Mechanism in TZ Guideline": "Keeping surgery, neonatal care & oncology safe via effective prophylaxis & AST guidance (Sec. 4.5–4.6)", "Attributed_Value_USD": round(enablement_usd, 1)},
-        {"STEDI / STRIDES Element": "Diversity Value", "Mechanism in TZ Guideline": "Preserving formulary heterogeneity via local hospital antibiograms & STG/NEMLIT adherence (Annex II #28)", "Attributed_Value_USD": round(diversity_usd, 1)},
-        {"STEDI / STRIDES Element": "Insurance (Option) Value", "Mechanism in TZ Guideline": "Protecting last-resort Reserve antimicrobials against MDR outbreaks (Annex I Reserve Group)", "Attributed_Value_USD": round(insurance_usd, 1)},
+                {"STEDI / STRIDES Element": "Insurance (Option) Value", "Mechanism in TZ Guideline": "Protecting last-resort Reserve antimicrobials against MDR outbreaks (Annex I Reserve Group)", "Attributed_Value_USD": round(insurance_usd, 1)},
     ])
 
 
+def compute_mcda_cba(base_out: dict, sr: float, acc_g: float, ast_cov: float, rural_share: float, wtp_usd: float) -> pd.DataFrame:
+    criteria = [
+        ("Human Health Gain (DALYs/QALYs)", 0.35, min(100.0, max(10.0, base_out["eff"] / 15.0))),
+        ("Budget Affordability & Net Savings", 0.25, float(np.clip(65.0 - (base_out["cd"] / 25000.0), 15.0, 98.0))),
+        ("Livestock Productivity & Food Trade", 0.15, float(np.clip(30.0 + sr * 90.0, 20.0, 98.0))),
+        ("Environmental & Water Protection", 0.15, float(np.clip(25.0 + sr * 85.0 + ast_cov * 15.0, 20.0, 98.0))),
+        ("Rural & Regional Health Equity", 0.10, float(np.clip(40.0 + rural_share * 45.0 + acc_g * 0.6, 25.0, 98.0))),
+    ]
+    rows = []
+    for name, w, score in criteria:
+        rows.append({
+            "MCC Decision Criterion": name,
+            "Weight_%": round(w * 100, 1),
+            "Package_Score_0_100": round(score, 1),
+            "Weighted_Points": round(w * score, 2),
+        })
     return pd.DataFrame(rows)
 
 
@@ -779,6 +791,10 @@ def compute_frontier(df: pd.DataFrame) -> pd.DataFrame:
         de = out.loc[i1, "Effect"] - out.loc[i0, "Effect"]
         out.loc[i1, "Frontier_ICER_USD"] = round((out.loc[i1, "Inc_Cost_USD"] - out.loc[i0, "Inc_Cost_USD"]) / de, 1) if de > 0 else np.nan
     return out
+
+
+@st.cache_data(show_spinner=False)
+
 
 
 @st.cache_data(show_spinner=False)
