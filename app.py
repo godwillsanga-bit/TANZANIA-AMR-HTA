@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 
 st.set_page_config(page_title="Tanzania Universal AMR HTA & AMS", page_icon="🇹🇿", layout="wide", initial_sidebar_state="collapsed")
-DB = "universal_amr_v4.db"
+DB = "universal_amr_v5.db"
 
 USERS = {
     "hepia_admin": ("HEPIA2026", "Lead Health Economist", "HEPIA Consultancy", "Admin", "ALL"),
