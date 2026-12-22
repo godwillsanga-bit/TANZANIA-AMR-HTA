@@ -16,79 +16,151 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# Visual polish (no extra requirements.txt packages needed; falls back to system fonts offline)
 st.markdown(
     """
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap');
+      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap');
 
       html, body, [class*="css"] {
         font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        color: #0f2421;
       }
       code, pre, [data-testid="stMetricValue"] {
         font-family: 'JetBrains Mono', monospace;
         font-variant-numeric: tabular-nums;
       }
+      .stApp {
+        background:
+          radial-gradient(circle at 8% 0%, rgba(16, 122, 102, 0.09), transparent 36%),
+          radial-gradient(circle at 92% 6%, rgba(242, 183, 5, 0.08), transparent 32%),
+          #f3f7f6;
+      }
       .block-container {
-        padding-top: 1.35rem;
-        padding-bottom: 2.5rem;
-        max-width: 1380px;
+        padding-top: 1.15rem;
+        padding-bottom: 3rem;
+        max-width: 1400px;
       }
-      .hero-banner {
-        background: linear-gradient(115deg, #0b4f43 0%, #147a66 55%, #1d5f8a 100%);
+      .hero-glass {
+        background: linear-gradient(125deg, #093d33 0%, #0f6e5c 52%, #154e73 100%);
         color: #ffffff;
-        padding: 18px 22px;
-        border-radius: 14px;
+        padding: 22px 26px;
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
         border-bottom: 4px solid #f2b705;
-        margin-bottom: 14px;
-        box-shadow: 0 6px 18px rgba(11, 79, 67, 0.14);
+        box-shadow: 0 14px 34px rgba(9, 61, 51, 0.18);
+        margin-bottom: 16px;
       }
-      .hero-banner h1 {
-        margin: 0 0 4px 0;
-        font-size: 1.55rem;
+      .hero-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.72rem;
         font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: #ffe07d;
+        background: rgba(255, 255, 255, 0.1);
+        padding: 4px 10px;
+        border-radius: 999px;
+        margin-bottom: 8px;
+      }
+      .hero-glass h1 {
+        margin: 0 0 6px 0;
+        font-size: 1.68rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
         color: #ffffff;
       }
-      .hero-banner p {
+      .hero-meta {
         margin: 0;
         font-size: 0.86rem;
-        color: #e6f5f1;
+        color: #dff4ee;
+        line-height: 1.45;
+      }
+      .control-shell {
+        background: rgba(255, 255, 255, 0.88);
+        backdrop-filter: blur(10px);
+        border: 1px solid #d7e6e2;
+        border-radius: 16px;
+        padding: 16px 18px 10px 18px;
+        box-shadow: 0 6px 20px rgba(15, 36, 33, 0.05);
+        margin-bottom: 16px;
       }
       [data-testid="stMetric"] {
-        background: linear-gradient(135deg, #ffffff 0%, #f1f8f5 100%);
-        border: 1px solid #d3e5df;
-        border-left: 5px solid #0f6e5c;
-        border-radius: 12px;
-        padding: 14px 18px;
-        box-shadow: 0 2px 8px rgba(15, 30, 28, 0.05);
+        background: linear-gradient(160deg, #ffffff 0%, #f5fbf9 100%);
+        border: 1px solid #d4e6e1;
+        border-top: 4px solid #0f6e5c;
+        border-radius: 15px;
+        padding: 15px 18px;
+        box-shadow: 0 6px 18px rgba(15, 36, 33, 0.05);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+      }
+      [data-testid="stMetric"]:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px rgba(15, 36, 33, 0.09);
       }
       [data-testid="stMetricLabel"] {
-        font-size: 0.76rem;
+        font-size: 0.72rem;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: #3d5a53;
+        letter-spacing: 0.06em;
+        color: #48655e;
       }
-      button[data-baseweb="tab"] {
+      .aware-strip {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin: 8px 0 16px 0;
+      }
+      .aware-pill {
+        flex: 1 1 180px;
+        background: #ffffff;
+        border: 1px solid #dce8e4;
+        border-radius: 12px;
+        padding: 10px 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 2px 8px rgba(15, 36, 33, 0.03);
+      }
+      .pill-access { border-left: 4px solid #16a34a; }
+      .pill-watch  { border-left: 4px solid #d97706; }
+      .pill-reserve{ border-left: 4px solid #dc2626; }
+      .pill-label  { font-size: 0.78rem; font-weight: 700; color: #36504a; }
+      .pill-val    { font-family: 'JetBrains Mono', monospace; font-size: 0.92rem; font-weight: 600; }
+      .stTabs [data-baseweb="tab-list"] {
+        gap: 6px;
+        background: #e7f0ed;
+        padding: 6px;
+        border-radius: 14px;
+        border: 1px solid #d2e2dd;
+      }
+      .stTabs [data-baseweb="tab"] {
+        height: 40px;
+        border-radius: 10px;
+        padding: 0 16px;
         font-weight: 600;
-        border-radius: 8px 8px 0 0;
-        padding: 10px 16px;
+        color: #35524b;
+        background: transparent;
       }
-      button[data-baseweb="tab"][aria-selected="true"] {
-        background-color: #e6f4f0 !important;
-        color: #0f6e5c !important;
+      .stTabs [aria-selected="true"] {
+        background: #ffffff !important;
+        color: #094d40 !important;
+        box-shadow: 0 3px 10px rgba(9, 77, 64, 0.12);
       }
       .stButton > button[kind="primary"], .stDownloadButton > button {
-        background: linear-gradient(90deg, #0f6e5c 0%, #198754 100%);
+        background: linear-gradient(120deg, #0b5d4e 0%, #15803d 100%);
         color: #ffffff;
         border: none;
-        border-radius: 8px;
+        border-radius: 10px;
         font-weight: 600;
+        box-shadow: 0 4px 12px rgba(11, 93, 78, 0.2);
       }
       [data-testid="stDataFrame"], [data-testid="stTable"] {
-        border-radius: 10px;
+        border-radius: 12px;
         overflow: hidden;
-        border: 1px solid #dce6e3;
+        border: 1px solid #d8e6e2;
+        background: #ffffff;
       }
     </style>
     """,
@@ -96,7 +168,7 @@ st.markdown(
 )
 
 DB_PATH = os.environ.get("AMR_DB_PATH", "tanzania_35_hospitals_v2.db")
-DEFAULT_NAP_AMR_ENVELOPE_TZS = 61_541_380_950.0  # Tanzania NAP-AMR 2023–2028 costed envelope
+DEFAULT_NAP_AMR_ENVELOPE_TZS = 61_541_380_950.0
 DATA_VINTAGE_NOTE = (
     "Anchors: USD/TZS ~2,791.95 (Dec 22, 2026) | "
     "WB GDP/cap ~$1,319 (2025) | "
@@ -113,26 +185,11 @@ STARTER_ACCOUNTS = [
 ]
 
 GUIDANCE_STANDARDS = pd.DataFrame([
-    {
-        "Framework": "Health Economics (CHEERS 2022 / iDSI)",
-        "Application": "3% real discounting for CUA; separate nominal BIA with inflation; strict/extended dominance; CEAC/CEAF/EVPI; rural equity NMB.",
-    },
-    {
-        "Framework": "WHO GLASS & Tricycle One Health",
-        "Application": "Human/Animal/Environment stratification, specimen codes (BLD/URN/SPT/STL/SWB/WTR/VET), ESBL E. coli coupling, LOINC/ATC traceability.",
-    },
-    {
-        "Framework": "WHO AWaRe & IPC Core",
-        "Application": "Access/Watch/Reserve stewardship framing, >=60% WHO Access target tracking, bundle CapEx/OpEx separation.",
-    },
-    {
-        "Framework": "CDC AR Lab & Core Elements",
-        "Application": "CLSI/EUCAST AST standards, LOW_N<30 statistical suppression flags, rapid culture/AST and facility-level accountability.",
-    },
-    {
-        "Framework": "Tanzania NAP-AMR 2023–2028",
-        "Application": "Fiscal-space reconciliation against national costed envelope, multi-payer MoH/Treasury/NHIF/donor handover, audit trail.",
-    },
+    {"Framework": "Health Economics (CHEERS 2022 / iDSI)", "Application": "3% real discounting for CUA; separate nominal BIA with inflation; strict/extended dominance; CEAC/CEAF/EVPI; rural equity NMB."},
+    {"Framework": "WHO GLASS & Tricycle One Health", "Application": "Human/Animal/Environment stratification, specimen codes (BLD/URN/SPT/STL/SWB/WTR/VET), ESBL E. coli coupling, LOINC/ATC traceability."},
+    {"Framework": "WHO AWaRe & IPC Core", "Application": "Access/Watch/Reserve stewardship framing, >=60% WHO Access target tracking, bundle CapEx/OpEx separation."},
+    {"Framework": "CDC AR Lab & Core Elements", "Application": "CLSI/EUCAST AST standards, LOW_N<30 statistical suppression flags, rapid culture/AST and facility-level accountability."},
+    {"Framework": "Tanzania NAP-AMR 2023–2028", "Application": "Fiscal-space reconciliation against national costed envelope, multi-payer MoH/Treasury/NHIF/donor handover, audit trail."},
 ])
 
 DEFAULT_PARAMS_CFG = {
@@ -166,13 +223,14 @@ DEFAULT_PARAMS_CFG = {
     },
 }
 
+# (rr, cp, ca, sr, fc, acc_g, cap_s, ast_coverage, concordance_boost)
 PKGS = {
-    "Status Quo (No New Package)": (1.00, 0.0, 0.0, 0.00, 0.0, 0.0, 0.25),
-    "IPC Bundle (WHO Core)": (0.72, 6.8, 0.0, 0.00, 14000.0, 5.0, 0.35),
-    "Hospital AMS (TZ & WHO AWaRe)": (0.68, 8.5, 0.0, 0.00, 16500.0, 14.0, 0.25),
-    "Rapid Culture/AST (CDC)": (0.64, 13.2, 0.0, 0.00, 24000.0, 18.0, 0.55),
-    "Vet Biosecurity (One Health)": (0.84, 0.0, 3.2, 0.45, 18000.0, 4.0, 0.40),
-    "Integrated One Health (NAP-AMR)": (0.54, 19.5, 3.2, 0.65, 36000.0, 22.0, 0.35),
+    "Status Quo (No New Package)": (1.00, 0.0, 0.0, 0.00, 0.0, 0.0, 0.25, 0.22, 0.00),
+    "IPC Bundle (WHO Core)": (0.72, 6.8, 0.0, 0.00, 14000.0, 5.0, 0.35, 0.28, 0.08),
+    "Hospital AMS (TZ & WHO AWaRe)": (0.68, 8.5, 0.0, 0.00, 16500.0, 14.0, 0.25, 0.45, 0.18),
+    "Rapid Culture/AST (CDC)": (0.64, 13.2, 0.0, 0.00, 24000.0, 18.0, 0.55, 0.78, 0.30),
+    "Vet Biosecurity (One Health)": (0.84, 0.0, 3.2, 0.45, 18000.0, 4.0, 0.40, 0.30, 0.06),
+    "Integrated One Health (NAP-AMR)": (0.54, 19.5, 3.2, 0.65, 36000.0, 22.0, 0.35, 0.82, 0.34),
 }
 
 SEED_FACS = [
@@ -232,11 +290,11 @@ TZ_ANTIBIOTIC_CATALOG = [
 ]
 
 CHEERS_2022_TABLE = pd.DataFrame([
-    {"Item": "1–2. Title & Abstract", "Status": "Compliant", "Notes": "Tanzania AMR HTA: Decision Tree + 10-yr Markov + One Health"},
+    {"Item": "1–2. Title & Abstract", "Status": "Compliant", "Notes": "Tanzania AMR HTA: Realistic AST/AMR Decision Tree + 10-yr Markov + One Health"},
     {"Item": "5. Perspective", "Status": "Compliant", "Notes": "Societal (One Health) & Healthcare Payer"},
     {"Item": "13. Discounting & Inflation", "Status": "Compliant", "Notes": "3% real discounting; separate nominal BIA uplift"},
-    {"Item": "15. Model Structure", "Status": "Compliant", "Notes": "Explicit acute S/I/R Decision Tree linked to 10-yr Markov cohort"},
-    {"Item": "16. Analytics & Uncertainty", "Status": "Compliant", "Notes": "Cached PSA, CEAC, CEAF, EVPI, Tornado, Frontier"},
+    {"Item": "15. Model Structure", "Status": "Compliant", "Notes": "Diagnostic AST -> S/I/R -> Concordant/Discordant Therapy -> Complications/CFR -> Markov"},
+    {"Item": "16. Analytics & Uncertainty", "Status": "Compliant", "Notes": "Cached PSA, CEAC, CEAF, Frontier"},
     {"Item": "24. Governance & Conflicts", "Status": "Compliant", "Notes": "Salted pbkdf2_hmac auth, live DB fingerprint, audit_log"},
 ])
 
@@ -285,74 +343,35 @@ def seed_starter_auth_users(cur: sqlite3.Cursor, overwrite: bool = False):
 def init_db(db_path: str):
     conn = get_conn(db_path)
     cur = conn.cursor()
-    cur.execute(
-        "CREATE TABLE IF NOT EXISTS facs("
-        "name TEXT PRIMARY KEY, reg TEXT, tier TEXT, pop REAL, herd REAL, "
-        "susc REAL, res REAL, cs REAL, cr REAL, acc REAL, is_rural INTEGER DEFAULT 1, status TEXT DEFAULT 'Draft')"
-    )
-    cur.execute(
-        "CREATE TABLE IF NOT EXISTS sir_data("
-        "id INTEGER PRIMARY KEY AUTOINCREMENT, fac TEXT, bug TEXT, drug TEXT, aware TEXT, "
-        "s_cnt REAL, i_cnt REAL, r_cnt REAL, cost_tzs REAL, los_days REAL, sector TEXT, status TEXT DEFAULT 'Draft')"
-    )
-    cur.execute(
-        "CREATE TABLE IF NOT EXISTS drug_costs("
-        "drug TEXT PRIMARY KEY, aware TEXT, course_cost_tzs REAL, duration_days REAL, source_note TEXT, updated_at TEXT)"
-    )
-    cur.execute(
-        "CREATE TABLE IF NOT EXISTS ministry_config("
-        "key TEXT PRIMARY KEY, val_text TEXT, updated_at TEXT)"
-    )
-    cur.execute(
-        "CREATE TABLE IF NOT EXISTS donor_config("
-        "id INTEGER PRIMARY KEY AUTOINCREMENT, donor_name TEXT, commitment_tzs REAL, focus_area TEXT, active INTEGER DEFAULT 1, updated_at TEXT)"
-    )
-    cur.execute(
-        "CREATE TABLE IF NOT EXISTS params_registry("
-        "key TEXT PRIMARY KEY, value REAL, dist TEXT, p1 REAL, p2 REAL, citation TEXT, updated_at TEXT)"
-    )
-    cur.execute(
-        "CREATE TABLE IF NOT EXISTS audit_log("
-        "id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, user TEXT, action TEXT, details TEXT)"
-    )
-    cur.execute(
-        "CREATE TABLE IF NOT EXISTS auth_users("
-        "username TEXT PRIMARY KEY, hash TEXT NOT NULL, name TEXT NOT NULL, "
-        "org TEXT NOT NULL, role TEXT NOT NULL, fac TEXT NOT NULL, updated_at TEXT NOT NULL)"
-    )
+    cur.execute("CREATE TABLE IF NOT EXISTS facs(name TEXT PRIMARY KEY, reg TEXT, tier TEXT, pop REAL, herd REAL, susc REAL, res REAL, cs REAL, cr REAL, acc REAL, is_rural INTEGER DEFAULT 1, status TEXT DEFAULT 'Draft')")
+    cur.execute("CREATE TABLE IF NOT EXISTS sir_data(id INTEGER PRIMARY KEY AUTOINCREMENT, fac TEXT, bug TEXT, drug TEXT, aware TEXT, s_cnt REAL, i_cnt REAL, r_cnt REAL, cost_tzs REAL, los_days REAL, sector TEXT, status TEXT DEFAULT 'Draft')")
+    cur.execute("CREATE TABLE IF NOT EXISTS drug_costs(drug TEXT PRIMARY KEY, aware TEXT, course_cost_tzs REAL, duration_days REAL, source_note TEXT, updated_at TEXT)")
+    cur.execute("CREATE TABLE IF NOT EXISTS ministry_config(key TEXT PRIMARY KEY, val_text TEXT, updated_at TEXT)")
+    cur.execute("CREATE TABLE IF NOT EXISTS donor_config(id INTEGER PRIMARY KEY AUTOINCREMENT, donor_name TEXT, commitment_tzs REAL, focus_area TEXT, active INTEGER DEFAULT 1, updated_at TEXT)")
+    cur.execute("CREATE TABLE IF NOT EXISTS params_registry(key TEXT PRIMARY KEY, value REAL, dist TEXT, p1 REAL, p2 REAL, citation TEXT, updated_at TEXT)")
+    cur.execute("CREATE TABLE IF NOT EXISTS audit_log(id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, user TEXT, action TEXT, details TEXT)")
+    cur.execute("CREATE TABLE IF NOT EXISTS auth_users(username TEXT PRIMARY KEY, hash TEXT NOT NULL, name TEXT NOT NULL, org TEXT NOT NULL, role TEXT NOT NULL, fac TEXT NOT NULL, updated_at TEXT NOT NULL)")
 
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     if cur.execute("SELECT COUNT(*) FROM facs").fetchone()[0] == 0:
         cur.executemany("INSERT OR IGNORE INTO facs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", SEED_FACS)
     if cur.execute("SELECT COUNT(*) FROM sir_data").fetchone()[0] == 0:
-        cur.executemany(
-            "INSERT INTO sir_data(fac,bug,drug,aware,s_cnt,i_cnt,r_cnt,cost_tzs,los_days,sector,status) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-            SEED_SIR,
-        )
-    cur.executemany(
-        "INSERT OR IGNORE INTO drug_costs(drug,aware,course_cost_tzs,duration_days,source_note,updated_at) "
-        "VALUES(?,?,?,?,?,?)",
-        [(d, a, c, dy, s, now) for d, a, c, dy, s in TZ_ANTIBIOTIC_CATALOG],
-    )
+        cur.executemany("INSERT INTO sir_data(fac,bug,drug,aware,s_cnt,i_cnt,r_cnt,cost_tzs,los_days,sector,status) VALUES(?,?,?,?,?,?,?,?,?,?,?)", SEED_SIR)
+    cur.executemany("INSERT OR IGNORE INTO drug_costs(drug,aware,course_cost_tzs,duration_days,source_note,updated_at) VALUES(?,?,?,?,?,?)", [(d, a, c, dy, s, now) for d, a, c, dy, s in TZ_ANTIBIOTIC_CATALOG])
     if cur.execute("SELECT COUNT(*) FROM ministry_config").fetchone()[0] == 0:
-        cur.executemany(
-            "INSERT OR IGNORE INTO ministry_config(key,val_text,updated_at) VALUES(?,?,?)",
-            [
-                ("nap_amr_envelope_tzs", str(DEFAULT_NAP_AMR_ENVELOPE_TZS), now),
-                ("fx_tzs_per_usd", str(DEFAULT_PARAMS_CFG["meta"]["default_fx_tzs_per_usd"]), now),
-                ("moh_share_pct", "60", now),
-                ("nhif_share_pct", "25", now),
-                ("oop_share_pct", "15", now),
-                ("policy_note", "Tanzania NAP-AMR 2023–2028 domestic priority budget.", now),
-            ],
-        )
+        cur.executemany("INSERT OR IGNORE INTO ministry_config(key,val_text,updated_at) VALUES(?,?,?)", [
+            ("nap_amr_envelope_tzs", str(DEFAULT_NAP_AMR_ENVELOPE_TZS), now),
+            ("fx_tzs_per_usd", str(DEFAULT_PARAMS_CFG["meta"]["default_fx_tzs_per_usd"]), now),
+            ("moh_share_pct", "60", now),
+            ("nhif_share_pct", "25", now),
+            ("oop_share_pct", "15", now),
+            ("policy_note", "Tanzania NAP-AMR 2023–2028 domestic priority budget.", now),
+        ])
     if cur.execute("SELECT COUNT(*) FROM params_registry").fetchone()[0] == 0:
-        rows = [
+        cur.executemany("INSERT OR IGNORE INTO params_registry VALUES(?,?,?,?,?,?,?)", [
             (k, float(m["value"]), m["dist"], float(m["p1"]), float(m["p2"]), m["citation"], now)
             for k, m in DEFAULT_PARAMS_CFG["model_params"].items()
-        ]
-        cur.executemany("INSERT OR IGNORE INTO params_registry VALUES(?,?,?,?,?,?,?)", rows)
+        ])
     if cur.execute("SELECT COUNT(*) FROM auth_users").fetchone()[0] == 0:
         seed_starter_auth_users(cur, overwrite=False)
     conn.commit()
@@ -361,17 +380,13 @@ def init_db(db_path: str):
 
 def log_audit(user: str, action: str, details: str):
     conn = get_conn(DB_PATH)
-    conn.execute(
-        "INSERT INTO audit_log(ts,user,action,details) VALUES(?,?,?,?)",
-        (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), user, action, details),
-    )
+    conn.execute("INSERT INTO audit_log(ts,user,action,details) VALUES(?,?,?,?)", (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), user, action, details))
     conn.commit()
     conn.close()
 
 
 def get_users() -> tuple[dict, str]:
-    users = {}
-    source = "sqlite_starter_hashed"
+    users, source = {}, "sqlite_starter_hashed"
     try:
         if "auth_users" in st.secrets:
             for k, v in st.secrets["auth_users"].items():
@@ -394,10 +409,7 @@ def get_users() -> tuple[dict, str]:
 
 def update_user_password(username: str, new_password: str, actor: str, action: str = "PASSWORD_CHANGE"):
     conn = get_conn(DB_PATH)
-    conn.execute(
-        "UPDATE auth_users SET hash=?, updated_at=? WHERE username=?",
-        (hash_password(new_password), datetime.now().strftime("%Y-%m-%d %H:%M:%S"), username),
-    )
+    conn.execute("UPDATE auth_users SET hash=?, updated_at=? WHERE username=?", (hash_password(new_password), datetime.now().strftime("%Y-%m-%d %H:%M:%S"), username))
     conn.commit()
     conn.close()
     log_audit(actor, action, f"Rotated salted hash for {username}")
@@ -425,45 +437,69 @@ def load_params(db_path: str) -> dict:
     return cfg
 
 
-def compute_decision_tree(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame, p_cfg: dict, fx: float, uplift: float):
+def compute_amr_decision_tree(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame, p_cfg: dict, fx: float, uplift: float, ast_cov: float, conc_boost: float):
     if sir_df.empty:
-        return {
-            "p_s": 0.40, "p_i": 0.15, "p_r": 0.45,
-            "cfr_s": float(p_cfg["cfr_base"]["value"]),
-            "cfr_i": float(p_cfg["cfr_base"]["value"]) + float(p_cfg["cfr_intermediate_add"]["value"]),
-            "cfr_r": float(p_cfg["cfr_base"]["value"]) + float(p_cfg["cfr_inapp_add"]["value"]),
-            "cost_s_usd": 45.0, "cost_i_usd": 95.0, "cost_r_usd": 220.0,
-            "expected_cfr": 0.25, "expected_cost_usd": 120.0, "total_isolates": 0,
-        }
-    cost_map = dict(zip(drug_costs_df["drug"].str.lower(), drug_costs_df["course_cost_tzs"]))
-    df = sir_df.copy()
-    df["live_cost_tzs"] = df.apply(
-        lambda r: float(cost_map.get(str(r["drug"]).strip().lower(), r["cost_tzs"])) * uplift,
-        axis=1,
-    )
-    tot_s = float(df["s_cnt"].sum())
-    tot_i = float(df["i_cnt"].sum())
-    tot_r = float(df["r_cnt"].sum())
-    tot = max(1.0, tot_s + tot_i + tot_r)
+        p_s, p_i, p_r = 0.40, 0.15, 0.45
+        avg_drug_tzs = 65000.0 * uplift
+        tot_isolates = 0
+        aware_shares = {"Access": 33.3, "Watch": 33.3, "Reserve": 33.3}
+    else:
+        cost_map = dict(zip(drug_costs_df["drug"].str.lower(), drug_costs_df["course_cost_tzs"]))
+        df = sir_df.copy()
+        df["live_cost_tzs"] = df.apply(lambda r: float(cost_map.get(str(r["drug"]).strip().lower(), r["cost_tzs"])) * uplift, axis=1)
+        tot_s, tot_i, tot_r = float(df["s_cnt"].sum()), float(df["i_cnt"].sum()), float(df["r_cnt"].sum())
+        tot = max(1.0, tot_s + tot_i + tot_r)
+        p_s, p_i, p_r = tot_s / tot, tot_i / tot, tot_r / tot
+        weights = (df["s_cnt"] + df["i_cnt"] + df["r_cnt"]).clip(lower=1.0)
+        avg_drug_tzs = float((df["live_cost_tzs"] * weights).sum() / weights.sum())
+        tot_isolates = int(tot_s + tot_i + tot_r)
+        aware_grp = df.assign(n=weights).groupby("aware")["n"].sum()
+        tot_a = max(1.0, float(aware_grp.sum()))
+        aware_shares = {k: round(float(aware_grp.get(k, 0.0)) / tot_a * 100.0, 1) for k in ["Access", "Watch", "Reserve"]}
 
-    p_s, p_i, p_r = tot_s / tot, tot_i / tot, tot_r / tot
-    avg_drug_tzs = float((df["live_cost_tzs"] * (df["s_cnt"] + df["i_cnt"] + df["r_cnt"])).sum() / tot)
-    cost_s_usd = avg_drug_tzs / fx
-    cost_i_usd = (avg_drug_tzs * 1.8) / fx
-    cost_r_usd = (avg_drug_tzs * 3.5) / fx
+    # Realistic AMR clinical branches:
+    # AST-guided cases achieve higher concordance & timely escalation; empirical cases risk discordant therapy
+    p_concordant_r = float(np.clip(0.32 + 0.45 * ast_cov + conc_boost * 0.5, 0.25, 0.90))
+    p_discordant_r = 1.0 - p_concordant_r
+    p_escalate_reserve = float(np.clip(p_r * (0.45 + 0.35 * ast_cov), 0.05, 0.85))
 
-    cfr_s = float(p_cfg["cfr_base"]["value"])
-    cfr_i = min(0.95, cfr_s + float(p_cfg["cfr_intermediate_add"]["value"]))
-    cfr_r = min(0.95, cfr_s + float(p_cfg["cfr_inapp_add"]["value"]))
+    cfr_base = float(p_cfg["cfr_base"]["value"])
+    cfr_i_pen = float(p_cfg["cfr_intermediate_add"]["value"])
+    cfr_r_pen = float(p_cfg["cfr_inapp_add"]["value"])
+
+    cfr_s = max(0.02, cfr_base * 0.65)
+    cfr_i = min(0.95, cfr_base + cfr_i_pen * (1.0 - 0.5 * ast_cov))
+    cfr_r_conc = min(0.95, cfr_base + cfr_r_pen * 0.45)
+    cfr_r_disc = min(0.95, cfr_base + cfr_r_pen * 1.15)
+    cfr_r = p_concordant_r * cfr_r_conc + p_discordant_r * cfr_r_disc
+
+    # Realistic costs (USD): drug course + complications/LOS penalty on discordant/Reserve branches
+    ast_fee_usd = (18000.0 * uplift) / fx * ast_cov
+    cost_s_usd = avg_drug_tzs / fx + ast_fee_usd
+    cost_i_usd = (avg_drug_tzs * 1.75) / fx + ast_fee_usd
+    cost_r_conc_usd = (avg_drug_tzs * 3.1) / fx + ast_fee_usd + (85.0 * uplift)
+    cost_r_disc_usd = (avg_drug_tzs * 4.4) / fx + (260.0 * uplift)
+    cost_r = p_concordant_r * cost_r_conc_usd + p_discordant_r * cost_r_disc_usd
 
     expected_cfr = p_s * cfr_s + p_i * cfr_i + p_r * cfr_r
-    expected_cost_usd = p_s * cost_s_usd + p_i * cost_i_usd + p_r * cost_r_usd
+    expected_cost_usd = p_s * cost_s_usd + p_i * cost_i_usd + p_r * cost_r
+    expected_los = p_s * 5.2 + p_i * 7.8 + p_r * (p_concordant_r * 10.5 + p_discordant_r * 15.8)
+
     return {
+        "total_isolates": tot_isolates,
         "p_s": p_s, "p_i": p_i, "p_r": p_r,
-        "cfr_s": cfr_s, "cfr_i": cfr_i, "cfr_r": cfr_r,
-        "cost_s_usd": cost_s_usd, "cost_i_usd": cost_i_usd, "cost_r_usd": cost_r_usd,
-        "expected_cfr": expected_cfr, "expected_cost_usd": expected_cost_usd,
-        "total_isolates": int(tot_s + tot_i + tot_r),
+        "ast_cov": ast_cov,
+        "p_concordant_r": p_concordant_r,
+        "p_discordant_r": p_discordant_r,
+        "p_escalate_reserve": p_escalate_reserve,
+        "cfr_s": cfr_s, "cfr_i": cfr_i,
+        "cfr_r_conc": cfr_r_conc, "cfr_r_disc": cfr_r_disc, "cfr_r": cfr_r,
+        "cost_s_usd": cost_s_usd, "cost_i_usd": cost_i_usd,
+        "cost_r_conc_usd": cost_r_conc_usd, "cost_r_disc_usd": cost_r_disc_usd, "cost_r": cost_r,
+        "expected_cfr": expected_cfr,
+        "expected_cost_usd": expected_cost_usd,
+        "expected_los": expected_los,
+        "aware_shares": aware_shares,
     }
 
 
@@ -479,14 +515,10 @@ def sample_param(rng: np.random.Generator, spec: dict) -> float:
     return val
 
 
-def simulate_markov(
-    pop, herd, ps, pr, mis, mir, rr, cp, ca, sr, fc, capex_share,
-    persp, met, wtp_usd, dr, ir, uplift, p_cfg, rural_share=0.65, env_coupling=0.0,
-    dt_cfr_sq=None,
-):
+def simulate_markov(pop, herd, ps, pr, mis, mir, rr, cp, ca, sr, fc, capex_share, persp, met, wtp_usd, dr, ir, uplift, p_cfg, rural_share=0.65, env_coupling=0.0, dt_cfr_sq=None):
     in_sq = float(p_cfg["inapp_sq"]["value"])
     cfr0 = dt_cfr_sq if dt_cfr_sq is not None else float(p_cfg["cfr_base"]["value"]) + float(p_cfg["cfr_inapp_add"]["value"]) * in_sq
-    cfr1 = max(float(p_cfg["cfr_base"]["value"]) * 0.85, cfr0 * (0.65 + 0.35 * rr))
+    cfr1 = max(float(p_cfg["cfr_base"]["value"]) * 0.75, cfr0 * (0.62 + 0.38 * rr))
     spill_factor = max(0.5, 1.0 - sr * (0.1 + env_coupling))
     pr_i = min(0.95, pr * rr * spill_factor)
 
@@ -501,20 +533,12 @@ def simulate_markov(
     dalys = qalys = cd = cu_real = cu_nom = gross_nom = av = 0.0
     rows = []
     for t in range(1, 11):
-        s0, is0, ir0, r0 = (
-            max(0.0, s0 * (0.988 - ps - pr)) + r0 * 0.1, s0 * ps, s0 * pr,
-            r0 * 0.888 + is0 * 0.943 + ir0 * (0.988 - cfr0),
-        )
-        s1, is1, ir1, r1 = (
-            max(0.0, s1 * (0.988 - ps - pr_i)) + r1 * 0.1, s1 * ps, s1 * pr_i,
-            r1 * 0.888 + is1 * 0.943 + ir1 * (0.988 - cfr1),
-        )
+        s0, is0, ir0, r0 = max(0.0, s0 * (0.988 - ps - pr)) + r0 * 0.1, s0 * ps, s0 * pr, r0 * 0.888 + is0 * 0.943 + ir0 * (0.988 - cfr0)
+        s1, is1, ir1, r1 = max(0.0, s1 * (0.988 - ps - pr_i)) + r1 * 0.1, s1 * ps, s1 * pr_i, r1 * 0.888 + is1 * 0.943 + ir1 * (0.988 - cfr1)
         df = 1.0 / ((1.0 + dr) ** (t - 0.5))
         inf_f = (1.0 + ir) ** (t - 1)
-        da = ((ir0 * float(p_cfg["daly_ir"]["value"]) + is0 * float(p_cfg["daly_is"]["value"]))
-              - (ir1 * float(p_cfg["daly_ir"]["value"]) + is1 * float(p_cfg["daly_is"]["value"]))) * df
-        qg = ((s1 * float(p_cfg["util_s"]["value"]) + is1 * float(p_cfg["util_is"]["value"]) + ir1 * float(p_cfg["util_ir"]["value"]) + r1 * float(p_cfg["util_r"]["value"]))
-              - (s0 * float(p_cfg["util_s"]["value"]) + is0 * float(p_cfg["util_is"]["value"]) + ir0 * float(p_cfg["util_ir"]["value"]) + r0 * float(p_cfg["util_r"]["value"]))) * df
+        da = ((ir0 * float(p_cfg["daly_ir"]["value"]) + is0 * float(p_cfg["daly_is"]["value"])) - (ir1 * float(p_cfg["daly_ir"]["value"]) + is1 * float(p_cfg["daly_is"]["value"]))) * df
+        qg = ((s1 * float(p_cfg["util_s"]["value"]) + is1 * float(p_cfg["util_is"]["value"]) + ir1 * float(p_cfg["util_ir"]["value"]) + r1 * float(p_cfg["util_r"]["value"])) - (s0 * float(p_cfg["util_s"]["value"]) + is0 * float(p_cfg["util_is"]["value"]) + ir0 * float(p_cfg["util_ir"]["value"]) + r0 * float(p_cfg["util_r"]["value"]))) * df
         off_real = ((is0 * mis + ir0 * (mir + prod_real)) - (is1 * mis + ir1 * (mir + prod_real))) + live_real
         nu_real = prog_real - off_real
         dalys += da; qalys += qg
@@ -556,9 +580,7 @@ def compute_frontier(df: pd.DataFrame) -> pd.DataFrame:
         for k in range(1, len(f_idx) - 1):
             i0, i1, i2 = f_idx[k - 1], f_idx[k], f_idx[k + 1]
             de1, de2 = out.loc[i1, "Effect"] - out.loc[i0, "Effect"], out.loc[i2, "Effect"] - out.loc[i1, "Effect"]
-            if ((out.loc[i1, "Inc_Cost_USD"] - out.loc[i0, "Inc_Cost_USD"]) / de1 if de1 > 0 else np.inf) > (
-                (out.loc[i2, "Inc_Cost_USD"] - out.loc[i1, "Inc_Cost_USD"]) / de2 if de2 > 0 else np.inf
-            ):
+            if ((out.loc[i1, "Inc_Cost_USD"] - out.loc[i0, "Inc_Cost_USD"]) / de1 if de1 > 0 else np.inf) > ((out.loc[i2, "Inc_Cost_USD"] - out.loc[i1, "Inc_Cost_USD"]) / de2 if de2 > 0 else np.inf):
                 out.loc[i1, "Status"] = "Extended Dominated"
                 changed = True
                 break
@@ -572,16 +594,12 @@ def compute_frontier(df: pd.DataFrame) -> pd.DataFrame:
 
 
 @st.cache_data(show_spinner=False)
-def cached_frontier_and_psa(
-    fp: str, pop: float, herd: float, ps: float, pr: float, mis: float, mir: float,
-    fac_count: int, persp: str, met: str, wtp_usd: float, dr: float, ir: float,
-    uplift: float, rural_share: float, env_coupling: float, n_psa: int, p_cfg_json: str, dt_cfr: float,
-):
+def cached_frontier_and_psa(fp: str, pop: float, herd: float, ps: float, pr: float, mis: float, mir: float, fac_count: int, persp: str, met: str, wtp_usd: float, dr: float, ir: float, uplift: float, rural_share: float, env_coupling: float, n_psa: int, p_cfg_json: str, dt_cfr: float):
     p_cfg = json.loads(p_cfg_json)
     pkg_names = list(PKGS.keys())
     frontier_rows = []
     for k in pkg_names:
-        rv, cpv, cav, srv, fcv, _, caps_v = PKGS[k]
+        rv, cpv, cav, srv, fcv, _, caps_v, _, _ = PKGS[k]
         out = simulate_markov(pop, herd, ps, pr, mis, mir, rv, cpv, cav, srv, fcv * fac_count, caps_v, persp, met, wtp_usd, dr, ir, uplift, p_cfg, rural_share, env_coupling, dt_cfr)
         frontier_rows.append({"Package": k, "Inc_Cost_USD": round(out["cd"], 1), "Effect": round(out["eff"], 1)})
     fdf = compute_frontier(pd.DataFrame(frontier_rows))
@@ -594,7 +612,7 @@ def cached_frontier_and_psa(
         pr_s = float(np.clip(pr * np.exp(rng.normal(0, 0.15)), 0.01, 0.45))
         mir_s = float(mir * np.exp(rng.normal(0, 0.18)))
         for j, k in enumerate(pkg_names):
-            rv, cpv, cav, srv, fcv, _, caps_v = PKGS[k]
+            rv, cpv, cav, srv, fcv, _, caps_v, _, _ = PKGS[k]
             rr_s = 1.0 if rv == 1.0 else float(np.clip(rv * np.exp(rng.normal(0, 0.12)), 0.25, 0.98))
             out = simulate_markov(pop, herd, ps, pr_s, mis, mir_s, rr_s, cpv, cav, srv, fcv * fac_count, caps_v, persp, met, wtp_usd, dr, ir, uplift, p_tmp, rural_share, env_coupling, dt_cfr)
             eff_matrix[d, j] = out["eff"]
@@ -609,19 +627,15 @@ users, auth_source = get_users()
 
 if "usr" not in st.session_state:
     st.markdown(
-        f'<div class="hero-banner"><h1>🇹🇿 Tanzania National AMR HTA & One Health</h1><p>{DATA_VINTAGE_NOTE}</p></div>',
+        f'<div class="hero-glass"><div class="hero-eyebrow">🇹🇿 NAP-AMR Decision Intelligence</div>'
+        f'<h1>Tanzania National AMR HTA & One Health</h1><p class="hero-meta">{DATA_VINTAGE_NOTE}</p></div>',
         unsafe_allow_html=True,
     )
     with st.expander("Starter Accounts (Salted PBKDF2-HMAC — Rotate in Tab 5)"):
-        st.dataframe(
-            pd.DataFrame(
-                [(u, pw, org, role, fac) for u, pw, _, org, role, fac in STARTER_ACCOUNTS],
-                columns=["Username", "Starter Password", "Organization", "Role", "Scope"],
-            ),
-            use_container_width=True,
-        )
-    u = st.text_input("Username", placeholder="hepia_admin", key="login_user")
-    pw = st.text_input("Password", type="password", key="login_pw")
+        st.dataframe(pd.DataFrame([(u, pw, org, role, fac) for u, pw, _, org, role, fac in STARTER_ACCOUNTS], columns=["Username", "Starter Password", "Organization", "Role", "Scope"]), use_container_width=True)
+    l1, l2 = st.columns(2, vertical_alignment="bottom")
+    u = l1.text_input("Username", placeholder="hepia_admin", key="login_user")
+    pw = l2.text_input("Password", type="password", key="login_pw")
     if st.button("Sign In", type="primary", key="login_btn"):
         key = u.strip()
         rec = users.get(key)
@@ -634,10 +648,11 @@ if "usr" not in st.session_state:
     st.stop()
 
 usr = st.session_state["usr"]
-top_l, top_r = st.columns([6, 1], vertical_alignment="center")
+top_l, top_r = st.columns([7, 1], vertical_alignment="center")
 top_l.markdown(
-    f'<div class="hero-banner"><h1>🇹🇿 Tanzania National AMR HTA & One Health</h1>'
-    f'<p><strong>{usr["name"]}</strong> | {usr["org"]} (<code>{usr["role"]}</code>) | DB: <code>{DB_PATH}</code> | {DATA_VINTAGE_NOTE}</p></div>',
+    f'<div class="hero-glass"><div class="hero-eyebrow">🇹🇿 Live One Health & AMR HTA Workbench</div>'
+    f'<h1>Tanzania National AMR HTA & One Health</h1>'
+    f'<p class="hero-meta"><strong>{usr["name"]}</strong> · {usr["org"]} · <code>{usr["role"]}</code> · DB: <code>{DB_PATH}</code> · {DATA_VINTAGE_NOTE}</p></div>',
     unsafe_allow_html=True,
 )
 if top_r.button("Sign Out", key="sign_out_btn"):
@@ -659,6 +674,8 @@ nap_env_tzs = float(min_map.get("nap_amr_envelope_tzs", DEFAULT_NAP_AMR_ENVELOPE
 saved_fx = float(min_map.get("fx_tzs_per_usd", DEFAULT_PARAMS_CFG["meta"]["default_fx_tzs_per_usd"]))
 
 pkg_opts = [k for k in PKGS if k != "Status Quo (No New Package)"]
+
+st.markdown('<div class="control-shell">', unsafe_allow_html=True)
 c1, c2, c3, c4 = st.columns(4, vertical_alignment="bottom")
 scope_opts = [usr["fac"]] if usr["role"] == "Facility" else ["ALL FACILITIES"] + facs_df["name"].tolist()
 scope = c1.selectbox("1. Scope", scope_opts, key="top_scope")
@@ -678,6 +695,7 @@ ir = i2.number_input("Inflation (BIA)", value=float(cfg["meta"]["default_inflati
 uplift = i3.number_input("Cost Uplift", value=1.0, min_value=0.5, max_value=3.0, step=0.01, key="top_uplift")
 n_psa = i4.selectbox("PSA Draws", [200, 500, 1000], index=0, key="top_n_psa")
 include_drafts = i5.checkbox("Include Drafts", value=True, key="top_include_drafts")
+st.markdown('</div>', unsafe_allow_html=True)
 
 scoped_f = facs_df if scope == "ALL FACILITIES" else facs_df[facs_df["name"] == scope]
 sub_f = scoped_f if include_drafts else scoped_f[scoped_f["status"] == "Approved"]
@@ -687,7 +705,8 @@ if sub_f.empty:
 scoped_sir = sir_df if scope == "ALL FACILITIES" else sir_df[sir_df["fac"] == scope]
 sub_sir = scoped_sir if include_drafts else scoped_sir[scoped_sir["status"] == "Approved"]
 
-dt = compute_decision_tree(sub_sir, drug_costs_df, p_cfg, fx, uplift)
+rr, cp, ca, sr, fc, acc_g, cap_s, ast_cov, conc_boost = PKGS[pkg]
+dt = compute_amr_decision_tree(sub_sir, drug_costs_df, p_cfg, fx, uplift, ast_cov, conc_boost)
 
 pop = float(sub_f["pop"].sum()) if not sub_f.empty else 18000.0
 herd = float(sub_f["herd"].sum()) if not sub_f.empty else 6000.0
@@ -698,15 +717,11 @@ mis = dt["cost_s_usd"]
 mir = dt["cost_r_usd"]
 fac_count = max(1, len(sub_f))
 
-rr, cp, ca, sr, fc, acc_g, cap_s = PKGS[pkg]
 base = simulate_markov(pop, herd, ps, pr, mis, mir, rr, cp, ca, sr, fc * fac_count, cap_s, persp, met, wtp_usd, dr, ir, uplift, p_cfg, rural_share, 0.0, dt["expected_cfr"])
 base_tr_df = pd.DataFrame(base["tr"])
 
 fp = db_fingerprint(DB_PATH)
-fdf, eff_matrix, cost_matrix = cached_frontier_and_psa(
-    fp, pop, herd, ps, pr, mis, mir, fac_count, persp, met, wtp_usd, dr, ir, uplift,
-    rural_share, 0.0, n_psa, json.dumps(p_cfg, sort_keys=True), dt["expected_cfr"],
-)
+fdf, eff_matrix, cost_matrix = cached_frontier_and_psa(fp, pop, herd, ps, pr, mis, mir, fac_count, persp, met, wtp_usd, dr, ir, uplift, rural_share, 0.0, n_psa, json.dumps(p_cfg, sort_keys=True), dt["expected_cfr"])
 
 pkg_names = list(PKGS.keys())
 nmb_matrix = eff_matrix * wtp_usd - cost_matrix
@@ -716,56 +731,81 @@ prob_ce = float((nmb_matrix[:, active_idx] > nmb_matrix[:, sq_idx]).mean() * 100
 fmt = lambda v: "N/A" if pd.isna(v) else (f"TZS {v*fx:,.0f}" if curr == "TZS" else f"${v:,.1f}")
 
 k1, k2, k3, k4 = st.columns(4)
-k1.metric("Decision Tree Isolates (S/I/R)", f"{dt['total_isolates']:,} ({dt['p_s']*100:.0f}%/{dt['p_i']*100:.0f}%/{dt['p_r']*100:.0f}%)")
+k1.metric("AMR Isolates (S/I/R)", f"{dt['total_isolates']:,} ({dt['p_s']*100:.0f}%/{dt['p_i']*100:.0f}%/{dt['p_r']*100:.0f}%)")
 k2.metric("10-Yr Disc. (3%) ΔC", fmt(base["cd"]))
 k3.metric(f"10-Yr {met}", f"{base['eff']:,.1f}")
 k4.metric("ICER | PSA CE%", f"{fmt(base['icer'])} | {prob_ce:.1f}%")
 
+sh = dt["aware_shares"]
+st.markdown(
+    f'<div class="aware-strip">'
+    f'<div class="aware-pill pill-access"><span class="pill-label">Access Mix</span><span class="pill-val">{sh["Access"]}%</span></div>'
+    f'<div class="aware-pill pill-watch"><span class="pill-label">Watch Mix</span><span class="pill-val">{sh["Watch"]}%</span></div>'
+    f'<div class="aware-pill pill-reserve"><span class="pill-label">Reserve Mix</span><span class="pill-val">{sh["Reserve"]}%</span></div>'
+    f'<div class="aware-pill"><span class="pill-label">AST Coverage</span><span class="pill-val">{dt["ast_cov"]*100:.0f}%</span></div>'
+    f'<div class="aware-pill"><span class="pill-label">Est. LOS</span><span class="pill-val">{dt["expected_los"]:.1f} d</span></div>'
+    f'</div>',
+    unsafe_allow_html=True,
+)
+
 tab0, tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "0. Decision Tree + Brief",
+    "0. Realistic AMR Tree",
     "1. Markov Frontier & PSA",
     "2. Budget Impact & Export",
     "3. CHEERS 2022",
     "4. Facility S/I/R & Drug Costs",
-    "5. Ministry, Optional Donors & Auth",
+    "5. Ministry, Donors & Auth",
 ])
 
 with tab0:
-    st.subheader("Explicit Acute-Care Decision Tree (Live S/I/R Linked to Markov)")
+    st.subheader("Realistic AMR Clinical & Microbiological Decision Tree")
     dot_src = f"""
     digraph AMRTree {{
         rankdir=LR;
-        node [shape=box, style="rounded,filled", fontname="Sans", fontsize=10];
-        A [label="Suspected Infection\\nn = {dt['total_isolates']:,}", fillcolor="#E6F4EA", color="#0F5C4C"];
-        B [label="Susceptible (S)\\n{dt['p_s']*100:.1f}%", fillcolor="#F1F8F5"];
-        C [label="Intermediate (I)\\n{dt['p_i']*100:.1f}%", fillcolor="#FEF7E0"];
-        D [label="Resistant (R)\\n{dt['p_r']*100:.1f}%", fillcolor="#FCE8E6"];
-        B1 [label="Survive: {(1-dt['cfr_s'])*100:.1f}%\\nCost: {fmt(dt['cost_s_usd'])}", fillcolor="#FFFFFF"];
-        B2 [label="Death: {dt['cfr_s']*100:.1f}%", fillcolor="#FDECEA"];
-        C1 [label="Survive: {(1-dt['cfr_i'])*100:.1f}%\\nCost: {fmt(dt['cost_i_usd'])}", fillcolor="#FFFFFF"];
-        C2 [label="Death: {dt['cfr_i']*100:.1f}%", fillcolor="#FDECEA"];
-        D1 [label="Survive: {(1-dt['cfr_r'])*100:.1f}%\\nCost: {fmt(dt['cost_r_usd'])}", fillcolor="#FFFFFF"];
-        D2 [label="Death: {dt['cfr_r']*100:.1f}%", fillcolor="#FDECEA"];
-        A -> B; A -> C; A -> D;
-        B -> B1; B -> B2;
-        C -> C1; C -> C2;
-        D -> D1; D -> D2;
+        nodesep=0.35;
+        ranksep=0.65;
+        node [shape=box, style="rounded,filled", fontname="Sans", fontsize=9.5, penwidth=1.2];
+
+        ROOT [label="Suspected Infection\\nn = {dt['total_isolates']:,}", fillcolor="#0F6E5C", fontcolor="#FFFFFF", color="#094237"];
+        AST_Y [label="Culture/AST Guided\\n{dt['ast_cov']*100:.0f}%", fillcolor="#E6F4F0", color="#0F6E5C"];
+        AST_N [label="Empirical Therapy\\n{(1-dt['ast_cov'])*100:.0f}%", fillcolor="#F1F5F9", color="#64748B"];
+
+        S [label="Susceptible (S)\\n{dt['p_s']*100:.1f}%", fillcolor="#DCFCE7", color="#16A34A"];
+        I [label="Intermediate (I)\\n{dt['p_i']*100:.1f}%", fillcolor="#FEF3C7", color="#D97706"];
+        R [label="Resistant (R)\\n{dt['p_r']*100:.1f}%", fillcolor="#FEE2E2", color="#DC2626"];
+
+        RC [label="Concordant / Escalated\\n{dt['p_concordant_r']*100:.0f}%", fillcolor="#FEF9C3", color="#CA8A04"];
+        RD [label="Discordant / Delayed\\n{dt['p_discordant_r']*100:.0f}%", fillcolor="#FECACA", color="#B91C1C"];
+
+        S_OUT [label="CFR {dt['cfr_s']*100:.1f}% | {fmt(dt['cost_s_usd'])}", fillcolor="#FFFFFF", color="#16A34A"];
+        I_OUT [label="CFR {dt['cfr_i']*100:.1f}% | {fmt(dt['cost_i_usd'])}", fillcolor="#FFFFFF", color="#D97706"];
+        RC_OUT [label="CFR {dt['cfr_r_conc']*100:.1f}% | {fmt(dt['cost_r_conc_usd'])}", fillcolor="#FFFFFF", color="#CA8A04"];
+        RD_OUT [label="CFR {dt['cfr_r_disc']*100:.1f}% | {fmt(dt['cost_r_disc_usd'])}", fillcolor="#FFFFFF", color="#B91C1C"];
+
+        ROOT -> AST_Y; ROOT -> AST_N;
+        AST_Y -> S; AST_Y -> I; AST_Y -> R;
+        AST_N -> S; AST_N -> I; AST_N -> R;
+        S -> S_OUT;
+        I -> I_OUT;
+        R -> RC; R -> RD;
+        RC -> RC_OUT;
+        RD -> RD_OUT;
     }}
     """
     try:
         st.graphviz_chart(dot_src, use_container_width=True)
     except Exception:
-        st.dataframe(
-            pd.DataFrame([
-                {"Branch": "Susceptible (S)", "Share_%": round(dt["p_s"] * 100, 1), "CFR_%": round(dt["cfr_s"] * 100, 1), "Cost": fmt(dt["cost_s_usd"])},
-                {"Branch": "Intermediate (I)", "Share_%": round(dt["p_i"] * 100, 1), "CFR_%": round(dt["cfr_i"] * 100, 1), "Cost": fmt(dt["cost_i_usd"])},
-                {"Branch": "Resistant (R)", "Share_%": round(dt["p_r"] * 100, 1), "CFR_%": round(dt["cfr_r"] * 100, 1), "Cost": fmt(dt["cost_r_usd"])},
-            ]),
-            use_container_width=True,
-        )
+        st.dataframe(pd.DataFrame([
+            {"Pathway": "Susceptible (S)", "Share_%": round(dt["p_s"]*100, 1), "CFR_%": round(dt["cfr_s"]*100, 1), "Cost": fmt(dt["cost_s_usd"])},
+            {"Pathway": "Intermediate (I)", "Share_%": round(dt["p_i"]*100, 1), "CFR_%": round(dt["cfr_i"]*100, 1), "Cost": fmt(dt["cost_i_usd"])},
+            {"Pathway": "Resistant — Concordant", "Share_%": round(dt["p_r"]*dt["p_concordant_r"]*100, 1), "CFR_%": round(dt["cfr_r_conc"]*100, 1), "Cost": fmt(dt["cost_r_conc_usd"])},
+            {"Pathway": "Resistant — Discordant", "Share_%": round(dt["p_r"]*dt["p_discordant_r"]*100, 1), "CFR_%": round(dt["cfr_r_disc"]*100, 1), "Cost": fmt(dt["cost_r_disc_usd"])},
+        ]), use_container_width=True)
+
     st.info(
-        f"**Decision Tree -> Markov Handoff:** Expected Acute CFR = **{dt['expected_cfr']*100:.1f}%** "
-        f"(reduces to **{base['cfr1']:.1f}%** under `{pkg}`) | Expected Acute Drug Cost = **{fmt(dt['expected_cost_usd'])}**"
+        f"**Tree -> Markov Handoff:** Expected Acute CFR = **{dt['expected_cfr']*100:.1f}%** "
+        f"(Markov post-intervention CFR = **{base['cfr1']:.1f}%** under `{pkg}`) · "
+        f"Expected Acute Cost = **{fmt(dt['expected_cost_usd'])}** · Reserve Escalation Share = **{dt['p_escalate_reserve']*100:.1f}%**"
     )
     fiscal_pct = (base["gross10_nom"] * fx) / max(1.0, nap_env_tzs) * 100.0
     st.metric("10-Yr Nominal BIA vs NAP-AMR Envelope", f"{fiscal_pct:.1f}% of TZS {nap_env_tzs/1e9:.2f}B")
@@ -818,15 +858,7 @@ with tab3:
 
 with tab4:
     st.subheader("1. Paste Facility Data (Drug Name + Susceptible / Intermediate / Resistant)")
-    st.caption(
-        "Aggregate format: `facility, pathogen, drug_name, aware_class, S_count, I_count, R_count, course_cost_tzs, los_days` "
-        "| Or single-status rows: `facility, pathogen, drug_name, aware_class, Susceptible|Intermediate|Resistant, course_cost_tzs, los_days`"
-    )
-    raw_sir = st.text_area(
-        "Paste CSV or Tab-separated rows here",
-        placeholder="Dodoma Regional Referral Hospital, Klebsiella pneumoniae, Ceftriaxone, Watch, 50, 15, 85, 32000, 7.0",
-        key="tab4_raw_sir",
-    )
+    raw_sir = st.text_area("Paste CSV or Tab-separated rows here", placeholder="Dodoma Regional Referral Hospital, Klebsiella pneumoniae, Ceftriaxone, Watch, 50, 15, 85, 32000, 7.0", key="tab4_raw_sir")
     if st.button("Save Pasted Facility S/I/R Data (Live Update)", key="tab4_save_sir"):
         c = get_conn(DB_PATH)
         added = 0
@@ -835,7 +867,7 @@ with tab4:
                 continue
             parts = [p.strip() for p in (ln.split("\t") if "\t" in ln else ln.split(","))]
             if len(parts) < 5:
-                st.error(f"Skipped row (too few columns): {ln}")
+                st.error(f"Skipped row: {ln}")
                 continue
             status_tok = parts[4].strip().lower()
             try:
@@ -847,47 +879,34 @@ with tab4:
                     los_v = float(parts[6]) if len(parts) > 6 and parts[6] else 7.0
                 else:
                     if len(parts) < 7:
-                        st.error(f"Skipped aggregate row (need S, I, R counts): {ln}")
+                        st.error(f"Skipped aggregate row: {ln}")
                         continue
                     s_c, i_c, r_c = float(parts[4]), float(parts[5]), float(parts[6])
                     cost_v = float(parts[7]) if len(parts) > 7 and parts[7] else 35000.0
                     los_v = float(parts[8]) if len(parts) > 8 and parts[8] else 7.0
-                c.execute(
-                    "INSERT INTO sir_data(fac,bug,drug,aware,s_cnt,i_cnt,r_cnt,cost_tzs,los_days,sector,status) "
-                    "VALUES(?,?,?,?,?,?,?,?,?,'Human','Approved')",
-                    (parts[0], parts[1], parts[2], parts[3], s_c, i_c, r_c, cost_v, los_v),
-                )
+                c.execute("INSERT INTO sir_data(fac,bug,drug,aware,s_cnt,i_cnt,r_cnt,cost_tzs,los_days,sector,status) VALUES(?,?,?,?,?,?,?,?,?,'Human','Approved')", (parts[0], parts[1], parts[2], parts[3], s_c, i_c, r_c, cost_v, los_v))
                 added += 1
             except ValueError:
                 st.error(f"Invalid number in row: {ln}")
         c.commit(); c.close()
         if added:
             log_audit(usr["u"], "PASTE_SIR_DATA", f"Added {added} live S/I/R rows")
-            st.success(f"Added {added} rows — Decision Tree & Markov updated live!")
+            st.success(f"Added {added} rows — AMR Tree & Markov updated live!")
             st.rerun()
 
     st.subheader("2. Tanzania AWaRe Antibiotic Catalog & Live Cost Editor (TZS per Course)")
     aware_filter = st.selectbox("Filter Catalog by AWaRe Group", ["All", "Access", "Watch", "Reserve"], key="tab4_aware_filter")
     catalog_view = drug_costs_df if aware_filter == "All" else drug_costs_df[drug_costs_df["aware"] == aware_filter]
-    edited_costs = st.data_editor(
-        catalog_view[["drug", "aware", "course_cost_tzs", "duration_days", "source_note"]],
-        num_rows="dynamic",
-        use_container_width=True,
-        key=f"drug_cost_editor_{aware_filter}",
-    )
+    edited_costs = st.data_editor(catalog_view[["drug", "aware", "course_cost_tzs", "duration_days", "source_note"]], num_rows="dynamic", use_container_width=True, key=f"drug_cost_editor_{aware_filter}")
     if st.button("Save Updated Drug Costs (Live Update)", key="tab4_save_costs"):
         c = get_conn(DB_PATH)
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         for r in edited_costs.itertuples(index=False):
             if str(r.drug).strip():
-                c.execute(
-                    "INSERT OR REPLACE INTO drug_costs(drug,aware,course_cost_tzs,duration_days,source_note,updated_at) "
-                    "VALUES(?,?,?,?,?,?)",
-                    (str(r.drug).strip(), str(r.aware).strip(), float(r.course_cost_tzs), float(r.duration_days), str(r.source_note), now),
-                )
+                c.execute("INSERT OR REPLACE INTO drug_costs(drug,aware,course_cost_tzs,duration_days,source_note,updated_at) VALUES(?,?,?,?,?,?)", (str(r.drug).strip(), str(r.aware).strip(), float(r.course_cost_tzs), float(r.duration_days), str(r.source_note), now))
         c.commit(); c.close()
         log_audit(usr["u"], "UPDATE_DRUG_COSTS", f"Updated {aware_filter} drug course costs table")
-        st.success("Drug costs saved — Decision Tree, Markov & BIA recalculated live!")
+        st.success("Drug costs saved — AMR Tree, Markov & BIA recalculated live!")
         st.rerun()
 
     st.subheader("Current Live S/I/R Dataset")
@@ -904,13 +923,7 @@ with tab5:
     if st.button("Save Ministry Data", key="tab5_save_ministry"):
         c = get_conn(DB_PATH)
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        for k, v in [
-            ("nap_amr_envelope_tzs", str(new_env)),
-            ("fx_tzs_per_usd", str(new_fx)),
-            ("moh_share_pct", str(new_moh)),
-            ("nhif_share_pct", str(new_nhif)),
-            ("policy_note", new_note),
-        ]:
+        for k, v in [("nap_amr_envelope_tzs", str(new_env)), ("fx_tzs_per_usd", str(new_fx)), ("moh_share_pct", str(new_moh)), ("nhif_share_pct", str(new_nhif)), ("policy_note", new_note)]:
             c.execute("INSERT OR REPLACE INTO ministry_config(key,val_text,updated_at) VALUES(?,?,?)", (k, v, now))
         c.commit(); c.close()
         st.session_state["top_bot_fx"] = float(new_fx)
@@ -927,10 +940,7 @@ with tab5:
         d_focus = d3.text_input("Focus Area", placeholder="Lab AST / AMS Training", key="tab5_donor_focus")
         if st.button("Add Donor Commitment", key="tab5_add_donor") and d_name.strip():
             c = get_conn(DB_PATH)
-            c.execute(
-                "INSERT INTO donor_config(donor_name,commitment_tzs,focus_area,active,updated_at) VALUES(?,?,?,1,?)",
-                (d_name.strip(), float(d_amt), d_focus.strip(), datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
-            )
+            c.execute("INSERT INTO donor_config(donor_name,commitment_tzs,focus_area,active,updated_at) VALUES(?,?,?,1,?)", (d_name.strip(), float(d_amt), d_focus.strip(), datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
             c.commit(); c.close()
             log_audit(usr["u"], "ADD_DONOR", f"{d_name}: {d_amt:,.0f} TZS")
             st.rerun()
