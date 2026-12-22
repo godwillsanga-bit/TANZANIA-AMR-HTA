@@ -4,7 +4,6 @@ import io
 import sqlite3
 import numpy as np
 import pandas as pd
-import plotly.express as px
 import streamlit as st
 
 st.set_page_config(
@@ -330,3 +329,4 @@ def run_markov_model(params: dict) -> dict:
     d_is1, rec_is1 = is1 * 0.057, max(0.0, is1 * 0.943)
     d_ir1, rec_ir1 = ir1 * 0.252, max(0.0, ir1 * 0.748)
     d_r1, rel_r1 = r1 * 0.012, r1 * 0.10
+    rem_r1 = max(0.0, r1 - d_r1 - rel_r1)
