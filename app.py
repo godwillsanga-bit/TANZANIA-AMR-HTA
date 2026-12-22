@@ -117,9 +117,7 @@ SEED_SIR = [
     ("Muhimbili National Hospital (MNH)", "Klebsiella pneumoniae", "Meropenem", "Reserve", 620, 90, 180, 480000, 10.0, "Human", "Approved"),
 ]
 
-# Tanzania STG/NEMLIT & WHO AWaRe antibiotic catalog (indicative course anchors; verify MSD/facility invoices)
 TZ_ANTIBIOTIC_CATALOG = [
-    # Access
     ("Amoxicillin", "Access", 14000.0, 5.0, "PO 500mg TDS x 5d (STG primary care)"),
     ("Amoxicillin-Clavulanate", "Access", 45000.0, 7.0, "PO/IV 625mg-1.2g TDS x 7d"),
     ("Ampicillin", "Access", 24000.0, 7.0, "IV 1-2g QDS x 7d (neonatal/sepsis)"),
@@ -136,7 +134,6 @@ TZ_ANTIBIOTIC_CATALOG = [
     ("Nitrofurantoin", "Access", 14000.0, 5.0, "PO 100mg BD x 5d (uncomplicated UTI)"),
     ("Trimethoprim-Sulfamethoxazole (TMP-SMX)", "Access", 12000.0, 5.0, "PO 960mg BD x 5d"),
     ("Chloramphenicol", "Access", 22000.0, 7.0, "PO/IV (restricted legacy STG use)"),
-    # Watch
     ("Ceftriaxone", "Watch", 32000.0, 7.0, "IV 1-2g OD/BD x 7d (MSD/BoT ref)"),
     ("Cefotaxime", "Watch", 42000.0, 7.0, "IV 1-2g TDS x 7d"),
     ("Ceftazidime", "Watch", 95000.0, 7.0, "IV 1-2g TDS x 7d (Pseudomonas)"),
@@ -147,7 +144,6 @@ TZ_ANTIBIOTIC_CATALOG = [
     ("Erythromycin", "Watch", 19000.0, 7.0, "PO 500mg QDS x 7d"),
     ("Vancomycin", "Watch", 320000.0, 10.0, "IV 1g BD x 10d (MRSA)"),
     ("Piperacillin-Tazobactam", "Watch", 290000.0, 7.0, "IV 4.5g TDS x 7d (nosocomial)"),
-    # Reserve
     ("Meropenem", "Reserve", 480000.0, 10.0, "IV 1g TDS x 10d (Reserve)"),
     ("Imipenem-Cilastatin", "Reserve", 460000.0, 10.0, "IV 500mg QDS x 10d (Reserve)"),
     ("Colistin (Colistimethate)", "Reserve", 620000.0, 10.0, "IV MDR Gram-negative (Reserve)"),
@@ -255,7 +251,6 @@ def init_db(db_path: str):
             "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
             SEED_SIR,
         )
-    # Merge all Tanzania STG/AWaRe antibiotics without overwriting user edits
     cur.executemany(
         "INSERT OR IGNORE INTO drug_costs(drug,aware,course_cost_tzs,duration_days,source_note,updated_at) "
         "VALUES(?,?,?,?,?,?)",
@@ -583,23 +578,23 @@ saved_fx = float(min_map.get("fx_tzs_per_usd", DEFAULT_PARAMS_CFG["meta"]["defau
 pkg_opts = [k for k in PKGS if k != "Status Quo (No New Package)"]
 c1, c2, c3, c4 = st.columns(4)
 scope_opts = [usr["fac"]] if usr["role"] == "Facility" else ["ALL FACILITIES"] + facs_df["name"].tolist()
-scope = c1.selectbox("1. Scope", scope_opts)
-pkg = c2.selectbox("2. Policy Package", pkg_opts, index=min(4, len(pkg_opts) - 1))
-wtp_key = c3.selectbox("3. WTP Benchmark", list(cfg["wtp_benchmarks_usd"].keys()), index=1)
-wtp_usd = c4.number_input("WTP (USD/unit)", value=float(cfg["wtp_benchmarks_usd"][wtp_key]["value"]), min_value=10.0, step=25.0)
+scope = c1.selectbox("1. Scope", scope_opts, key="top_scope")
+pkg = c2.selectbox("2. Policy Package", pkg_opts, index=min(4, len(pkg_opts) - 1), key="top_pkg")
+wtp_key = c3.selectbox("3. WTP Benchmark", list(cfg["wtp_benchmarks_usd"].keys()), index=1, key="top_wtp_key")
+wtp_usd = c4.number_input("WTP (USD/unit)", value=float(cfg["wtp_benchmarks_usd"][wtp_key]["value"]), min_value=10.0, step=25.0, key="top_wtp_usd")
 
 b1, b2, b3, b4 = st.columns(4)
-curr = b1.selectbox("Currency", ["TZS", "USD"])
-persp = b2.selectbox("Perspective", ["Societal (One Health)", "Healthcare Payer"])
-met = b3.selectbox("Health Metric", ["DALYs Averted", "QALYs Gained"])
-fx = b4.number_input("BoT FX (TZS/USD)", value=saved_fx, step=10.0)
+curr = b1.selectbox("Currency", ["TZS", "USD"], key="top_curr")
+persp = b2.selectbox("Perspective", ["Societal (One Health)", "Healthcare Payer"], key="top_persp")
+met = b3.selectbox("Health Metric", ["DALYs Averted", "QALYs Gained"], key="top_met")
+fx = b4.number_input("BoT FX (TZS/USD)", value=saved_fx, step=10.0, key="top_bot_fx")
 
 i1, i2, i3, i4, i5 = st.columns(5)
-dr = i1.number_input("Discount Rate", value=float(cfg["meta"]["discount_rate"]), min_value=0.0, max_value=0.12, step=0.005)
-ir = i2.number_input("Inflation (BIA)", value=float(cfg["meta"]["default_inflation_rate"]), min_value=0.0, max_value=0.25, step=0.005)
-uplift = i3.number_input("Cost Uplift", value=1.0, min_value=0.5, max_value=3.0, step=0.01)
-n_psa = i4.selectbox("PSA Draws", [200, 500, 1000], index=0)
-include_drafts = i5.checkbox("Include Drafts", value=True)
+dr = i1.number_input("Discount Rate", value=float(cfg["meta"]["discount_rate"]), min_value=0.0, max_value=0.12, step=0.005, key="top_dr")
+ir = i2.number_input("Inflation (BIA)", value=float(cfg["meta"]["default_inflation_rate"]), min_value=0.0, max_value=0.25, step=0.005, key="top_ir")
+uplift = i3.number_input("Cost Uplift", value=1.0, min_value=0.5, max_value=3.0, step=0.01, key="top_uplift")
+n_psa = i4.selectbox("PSA Draws", [200, 500, 1000], index=0, key="top_n_psa")
+include_drafts = i5.checkbox("Include Drafts", value=True, key="top_include_drafts")
 
 scoped_f = facs_df if scope == "ALL FACILITIES" else facs_df[facs_df["name"] == scope]
 sub_f = scoped_f if include_drafts else scoped_f[scoped_f["status"] == "Approved"]
@@ -746,8 +741,9 @@ with tab4:
     raw_sir = st.text_area(
         "Paste CSV or Tab-separated rows here",
         placeholder="Dodoma Regional Referral Hospital, Klebsiella pneumoniae, Ceftriaxone, Watch, 50, 15, 85, 32000, 7.0",
+        key="tab4_raw_sir",
     )
-    if st.button("Save Pasted Facility S/I/R Data (Live Update)"):
+    if st.button("Save Pasted Facility S/I/R Data (Live Update)", key="tab4_save_sir"):
         c = get_conn(DB_PATH)
         added = 0
         for ln in raw_sir.strip().splitlines():
@@ -787,7 +783,7 @@ with tab4:
             st.rerun()
 
     st.subheader("2. Tanzania AWaRe Antibiotic Catalog & Live Cost Editor (TZS per Course)")
-    aware_filter = st.selectbox("Filter Catalog by AWaRe Group", ["All", "Access", "Watch", "Reserve"])
+    aware_filter = st.selectbox("Filter Catalog by AWaRe Group", ["All", "Access", "Watch", "Reserve"], key="tab4_aware_filter")
     catalog_view = drug_costs_df if aware_filter == "All" else drug_costs_df[drug_costs_df["aware"] == aware_filter]
     edited_costs = st.data_editor(
         catalog_view[["drug", "aware", "course_cost_tzs", "duration_days", "source_note"]],
@@ -795,7 +791,7 @@ with tab4:
         use_container_width=True,
         key=f"drug_cost_editor_{aware_filter}",
     )
-    if st.button("Save Updated Drug Costs (Live Update)"):
+    if st.button("Save Updated Drug Costs (Live Update)", key="tab4_save_costs"):
         c = get_conn(DB_PATH)
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         for r in edited_costs.itertuples(index=False):
@@ -816,12 +812,12 @@ with tab4:
 with tab5:
     st.subheader("1. Ministry of Health / Treasury Data")
     m1, m2, m3, m4, m5 = st.columns(5)
-    new_env = m1.number_input("NAP-AMR Envelope (TZS)", value=nap_env_tzs, step=1_000_000_000.0)
-    new_fx = m2.number_input("BoT FX (TZS/USD)", value=saved_fx, step=10.0)
-    new_moh = m3.number_input("MoH Share (%)", 0, 100, int(float(min_map.get("moh_share_pct", 60))))
-    new_nhif = m4.number_input("NHIF Share (%)", 0, 100, int(float(min_map.get("nhif_share_pct", 25))))
-    new_note = m5.text_input("Policy Note", value=min_map.get("policy_note", ""))
-    if st.button("Save Ministry Data"):
+    new_env = m1.number_input("NAP-AMR Envelope (TZS)", value=nap_env_tzs, step=1_000_000_000.0, key="tab5_nap_env")
+    new_fx = m2.number_input("BoT FX (TZS/USD)", value=saved_fx, step=10.0, key="tab5_bot_fx")
+    new_moh = m3.number_input("MoH Share (%)", 0, 100, int(float(min_map.get("moh_share_pct", 60))), key="tab5_moh_pct")
+    new_nhif = m4.number_input("NHIF Share (%)", 0, 100, int(float(min_map.get("nhif_share_pct", 25))), key="tab5_nhif_pct")
+    new_note = m5.text_input("Policy Note", value=min_map.get("policy_note", ""), key="tab5_policy_note")
+    if st.button("Save Ministry Data", key="tab5_save_ministry"):
         c = get_conn(DB_PATH)
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         for k, v in [
@@ -833,18 +829,19 @@ with tab5:
         ]:
             c.execute("INSERT OR REPLACE INTO ministry_config(key,val_text,updated_at) VALUES(?,?,?)", (k, v, now))
         c.commit(); c.close()
+        st.session_state["top_bot_fx"] = float(new_fx)
         log_audit(usr["u"], "UPDATE_MINISTRY_DATA", f"Envelope={new_env:,.0f} TZS, FX={new_fx}, MoH={new_moh}%, NHIF={new_nhif}%")
         st.success("Ministry data saved live!")
         st.rerun()
 
     st.subheader("2. Optional Donor Data (Only When Needed)")
-    use_donor = st.checkbox("Add or manage Donor Co-Financing (CDC / WHO / Global Fund)", value=not donor_df.empty)
+    use_donor = st.checkbox("Add or manage Donor Co-Financing (CDC / WHO / Global Fund)", value=not donor_df.empty, key="tab5_use_donor")
     if use_donor:
         d1, d2, d3 = st.columns(3)
-        d_name = d1.text_input("Donor / Partner Name", placeholder="CDC Tanzania")
-        d_amt = d2.number_input("Commitment (TZS)", value=0.0, step=100_000_000.0)
-        d_focus = d3.text_input("Focus Area", placeholder="Lab AST / AMS Training")
-        if st.button("Add Donor Commitment") and d_name.strip():
+        d_name = d1.text_input("Donor / Partner Name", placeholder="CDC Tanzania", key="tab5_donor_name")
+        d_amt = d2.number_input("Commitment (TZS)", value=0.0, step=100_000_000.0, key="tab5_donor_amt")
+        d_focus = d3.text_input("Focus Area", placeholder="Lab AST / AMS Training", key="tab5_donor_focus")
+        if st.button("Add Donor Commitment", key="tab5_add_donor") and d_name.strip():
             c = get_conn(DB_PATH)
             c.execute(
                 "INSERT INTO donor_config(donor_name,commitment_tzs,focus_area,active,updated_at) VALUES(?,?,?,1,?)",
@@ -855,7 +852,7 @@ with tab5:
             st.rerun()
         if not donor_df.empty:
             st.dataframe(donor_df, use_container_width=True)
-            if st.button("Clear All Donor Entries"):
+            if st.button("Clear All Donor Entries", key="tab5_clear_donors"):
                 c = get_conn(DB_PATH)
                 c.execute("DELETE FROM donor_config")
                 c.commit(); c.close()
@@ -865,7 +862,7 @@ with tab5:
     cur_pw = st.text_input("Current Password", type="password", key="pw_cur")
     new_pw = st.text_input("New Password (min 8 chars)", type="password", key="pw_new")
     new_pw2 = st.text_input("Confirm New Password", type="password", key="pw_new2")
-    if st.button("Change My Password"):
+    if st.button("Change My Password", key="tab5_change_pw"):
         live_users, _ = get_users()
         rec = live_users.get(usr["u"])
         if not rec or not verify_password(cur_pw, rec.get("hash", "")):
@@ -879,13 +876,13 @@ with tab5:
 
     if usr["role"] == "Admin" and not auth_users_df.empty:
         st.dataframe(auth_users_df, use_container_width=True)
-        target_u = st.selectbox("Reset Account", auth_users_df["username"].tolist())
+        target_u = st.selectbox("Reset Account", auth_users_df["username"].tolist(), key="tab5_reset_target")
         reset_pw = st.text_input("Reset Password (min 8 chars)", type="password", key="pw_admin_reset")
-        if st.button("Reset User Password") and len(reset_pw) >= 8:
+        if st.button("Reset User Password", key="tab5_reset_btn") and len(reset_pw) >= 8:
             update_user_password(target_u, reset_pw, usr["u"], "ADMIN_PASSWORD_RESET")
             st.success(f"Password rotated for {target_u}.")
             st.rerun()
-        if st.button("Re-Seed Starter Accounts (Overwrite SQLite Hashes)"):
+        if st.button("Re-Seed Starter Accounts (Overwrite SQLite Hashes)", key="tab5_reseed_btn"):
             c = get_conn(DB_PATH)
             seed_starter_auth_users(c.cursor(), overwrite=True)
             c.commit(); c.close()
