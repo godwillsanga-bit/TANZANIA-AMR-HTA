@@ -25,30 +25,30 @@ st.markdown(
         font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
         color: #0f2421;
       }
-      code, pre, [data-testid="stMetricValue"] {
+      code, pre {
         font-family: 'JetBrains Mono', monospace;
         font-variant-numeric: tabular-nums;
       }
       .stApp {
         background:
-          radial-gradient(circle at 8% 0%, rgba(16, 122, 102, 0.09), transparent 36%),
-          radial-gradient(circle at 92% 6%, rgba(242, 183, 5, 0.08), transparent 32%),
+          radial-gradient(circle at 8% 0%, rgba(15, 110, 92, 0.10), transparent 36%),
+          radial-gradient(circle at 92% 6%, rgba(242, 183, 5, 0.09), transparent 32%),
           #f3f7f6;
       }
       .block-container {
-        padding-top: 1.15rem;
+        padding-top: 1.1rem;
         padding-bottom: 3rem;
-        max-width: 1400px;
+        max-width: 1420px;
       }
       .hero-glass {
         background: linear-gradient(125deg, #093d33 0%, #0f6e5c 52%, #154e73 100%);
         color: #ffffff;
-        padding: 22px 26px;
+        padding: 20px 24px;
         border-radius: 18px;
         border: 1px solid rgba(255, 255, 255, 0.16);
         border-bottom: 4px solid #f2b705;
         box-shadow: 0 14px 34px rgba(9, 61, 51, 0.18);
-        margin-bottom: 16px;
+        margin-bottom: 14px;
       }
       .hero-eyebrow {
         display: inline-flex;
@@ -56,64 +56,90 @@ st.markdown(
         gap: 8px;
         font-size: 0.72rem;
         font-weight: 700;
-        letter-spacing: 0.09em;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
         color: #ffe07d;
-        background: rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.12);
         padding: 4px 10px;
         border-radius: 999px;
         margin-bottom: 8px;
       }
       .hero-glass h1 {
         margin: 0 0 6px 0;
-        font-size: 1.68rem;
+        font-size: 1.62rem;
         font-weight: 800;
         letter-spacing: -0.02em;
         color: #ffffff;
       }
       .hero-meta {
         margin: 0;
-        font-size: 0.86rem;
-        color: #dff4ee;
+        font-size: 0.85rem;
+        color: #e2f5ef;
         line-height: 1.45;
       }
       .control-shell {
-        background: rgba(255, 255, 255, 0.88);
+        background: rgba(255, 255, 255, 0.92);
         backdrop-filter: blur(10px);
         border: 1px solid #d7e6e2;
         border-radius: 16px;
-        padding: 16px 18px 10px 18px;
+        padding: 14px 18px 8px 18px;
         box-shadow: 0 6px 20px rgba(15, 36, 33, 0.05);
-        margin-bottom: 16px;
+        margin-bottom: 14px;
       }
-      [data-testid="stMetric"] {
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      @media (max-width: 1050px) {
+        .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      .kpi-card {
         background: linear-gradient(160deg, #ffffff 0%, #f5fbf9 100%);
         border: 1px solid #d4e6e1;
         border-top: 4px solid #0f6e5c;
         border-radius: 15px;
-        padding: 15px 18px;
+        padding: 14px 16px;
         box-shadow: 0 6px 18px rgba(15, 36, 33, 0.05);
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        min-width: 0;
       }
-      [data-testid="stMetric"]:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 24px rgba(15, 36, 33, 0.09);
-      }
-      [data-testid="stMetricLabel"] {
+      .kpi-card.amber { border-top-color: #d97706; }
+      .kpi-card.blue  { border-top-color: #154e73; }
+      .kpi-card.rose  { border-top-color: #be123c; }
+      .kpi-title {
         font-size: 0.72rem;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.06em;
+        letter-spacing: 0.05em;
         color: #48655e;
+        margin-bottom: 6px;
+      }
+      .kpi-value {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.18rem;
+        font-weight: 700;
+        color: #092c25;
+        line-height: 1.25;
+        word-break: break-word;
+      }
+      .kpi-sub {
+        margin-top: 6px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #2f524a;
+        font-variant-numeric: tabular-nums;
       }
       .aware-strip {
-        display: flex;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: 10px;
-        flex-wrap: wrap;
         margin: 8px 0 16px 0;
       }
+      @media (max-width: 1100px) {
+        .aware-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
       .aware-pill {
-        flex: 1 1 180px;
         background: #ffffff;
         border: 1px solid #dce8e4;
         border-radius: 12px;
@@ -126,28 +152,25 @@ st.markdown(
       .pill-access { border-left: 4px solid #16a34a; }
       .pill-watch  { border-left: 4px solid #d97706; }
       .pill-reserve{ border-left: 4px solid #dc2626; }
-      .pill-label  { font-size: 0.78rem; font-weight: 700; color: #36504a; }
-      .pill-val    { font-family: 'JetBrains Mono', monospace; font-size: 0.92rem; font-weight: 600; }
-      .brief-card {
+      .pill-label  { font-size: 0.76rem; font-weight: 700; color: #36504a; }
+      .pill-val    { font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; font-weight: 700; }
+      .lay-card {
         background: #ffffff;
-        border: 1px solid #d6e6e1;
-        border-left: 5px solid #154e73;
-        border-radius: 14px;
+        border: 1px solid #d4e6e1;
+        border-left: 6px solid #0f6e5c;
+        border-radius: 16px;
+        padding: 18px 22px;
+        margin-top: 12px;
+        box-shadow: 0 6px 18px rgba(15, 36, 33, 0.05);
+      }
+      .rec-card {
+        background: linear-gradient(120deg, #fffbeb 0%, #fef3c7 100%);
+        border: 1px solid #f59e0b;
+        border-left: 6px solid #b45309;
+        border-radius: 16px;
         padding: 16px 20px;
         margin-top: 12px;
-        box-shadow: 0 4px 14px rgba(15, 36, 33, 0.04);
-      }
-      .brief-card h4 {
-        margin: 0 0 8px 0;
-        color: #093d33;
-        font-size: 1rem;
-      }
-      .brief-card ul {
-        margin: 0;
-        padding-left: 18px;
-        color: #24403a;
-        line-height: 1.55;
-        font-size: 0.92rem;
+        color: #451a03;
       }
       .stTabs [data-baseweb="tab-list"] {
         gap: 6px;
@@ -206,11 +229,11 @@ STARTER_ACCOUNTS = [
 ]
 
 GUIDANCE_STANDARDS = pd.DataFrame([
-    {"Framework": "Health Economics (CHEERS 2022 / iDSI)", "Application": "3% real discounting for CUA; separate nominal BIA with inflation; strict/extended dominance; CEAC/CEAF/EVPI; rural equity NMB."},
-    {"Framework": "WHO GLASS & Tricycle One Health", "Application": "Human/Animal/Environment stratification, specimen codes (BLD/URN/SPT/STL/SWB/WTR/VET), ESBL E. coli coupling, LOINC/ATC traceability."},
+    {"Framework": "Health Economics (CHEERS 2022 / iDSI)", "Application": "3% real discounting for CUA; separate nominal BIA with inflation; strict/extended dominance; CEAC/CEAF; rural equity NMB."},
+    {"Framework": "WHO GLASS & Tricycle One Health", "Application": "Human/Animal/Environment stratification, ESBL E. coli coupling, LOINC/ATC traceability."},
     {"Framework": "WHO AWaRe & IPC Core", "Application": "Access/Watch/Reserve stewardship framing, >=60% WHO Access target tracking, bundle CapEx/OpEx separation."},
-    {"Framework": "CDC AR Lab & Core Elements", "Application": "CLSI/EUCAST AST standards, LOW_N<30 statistical suppression flags, rapid culture/AST and facility-level accountability."},
-    {"Framework": "Tanzania NAP-AMR 2023–2028", "Application": "Fiscal-space reconciliation against national costed envelope, multi-payer MoH/Treasury/NHIF/donor handover, audit trail."},
+    {"Framework": "CDC AR Lab & Core Elements", "Application": "CLSI/EUCAST AST standards, LOW_N<30 statistical suppression flags, rapid culture/AST accountability."},
+    {"Framework": "Tanzania NAP-AMR 2023–2028", "Application": "Fiscal-space reconciliation against national costed envelope, multi-payer MoH/Treasury/NHIF/donor handover."},
 ])
 
 DEFAULT_PARAMS_CFG = {
@@ -458,13 +481,33 @@ def load_params(db_path: str) -> dict:
     return cfg
 
 
+def format_compact_money(usd_val: float, fx: float, curr: str) -> str:
+    if pd.isna(usd_val):
+        return "N/A"
+    if curr == "USD":
+        v = float(usd_val)
+        if abs(v) >= 1_000_000:
+            return f"${v/1_000_000:.2f}M"
+        if abs(v) >= 1_000:
+            return f"${v/1_000:.1f}K"
+        return f"${v:,.1f}"
+    tzs = float(usd_val) * fx
+    if abs(tzs) >= 1_000_000_000:
+        return f"TZS {tzs/1_000_000_000:.2f}B"
+    if abs(tzs) >= 1_000_000:
+        return f"TZS {tzs/1_000_000:.1f}M"
+    return f"TZS {tzs:,.0f}"
+
+
 def compute_amr_decision_tree(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame, p_cfg: dict, fx: float, uplift: float, ast_cov: float, conc_boost: float):
     fx = max(1.0, float(fx))
-    if sir_df.empty:
+    has_live_sir = not sir_df.empty
+    if not has_live_sir:
         p_s, p_i, p_r = 0.40, 0.15, 0.45
+        tot_s = tot_i = tot_r = 0.0
         avg_drug_tzs = 65000.0 * uplift
         tot_isolates = 0
-        aware_shares = {"Access": 33.3, "Watch": 33.3, "Reserve": 33.3}
+        aware_shares = {"Access": 0.0, "Watch": 0.0, "Reserve": 0.0}
     else:
         cost_map = dict(zip(drug_costs_df["drug"].str.lower(), drug_costs_df["course_cost_tzs"]))
         df = sir_df.copy()
@@ -505,7 +548,9 @@ def compute_amr_decision_tree(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame,
     expected_los = p_s * 5.2 + p_i * 7.8 + p_r * (p_concordant_r * 10.5 + p_discordant_r * 15.8)
 
     return {
+        "has_live_sir": has_live_sir,
         "total_isolates": tot_isolates,
+        "tot_s": int(tot_s), "tot_i": int(tot_i), "tot_r": int(tot_r),
         "p_s": p_s, "p_i": p_i, "p_r": p_r,
         "ast_cov": ast_cov,
         "p_concordant_r": p_concordant_r,
@@ -672,7 +717,7 @@ top_l, top_r = st.columns([7, 1], vertical_alignment="center")
 top_l.markdown(
     f'<div class="hero-glass"><div class="hero-eyebrow">🇹🇿 Live One Health & AMR HTA Workbench</div>'
     f'<h1>Tanzania National AMR HTA & One Health</h1>'
-    f'<p class="hero-meta"><strong>{usr["name"]}</strong> · {usr["org"]} · <code>{usr["role"]}</code> · DB: <code>{DB_PATH}</code> · {DATA_VINTAGE_NOTE}</p></div>',
+    f'<p class="hero-meta"><strong>{usr["name"]}</strong> · {usr["org"]} · <code>{usr["role"]}</code> · {DATA_VINTAGE_NOTE}</p></div>',
     unsafe_allow_html=True,
 )
 if top_r.button("Sign Out", key="sign_out_btn"):
@@ -698,7 +743,7 @@ pkg_opts = [k for k in PKGS if k != "Status Quo (No New Package)"]
 st.markdown('<div class="control-shell">', unsafe_allow_html=True)
 c1, c2, c3, c4 = st.columns(4, vertical_alignment="bottom")
 scope_opts = [usr["fac"]] if usr["role"] == "Facility" else ["ALL FACILITIES"] + facs_df["name"].tolist()
-scope = c1.selectbox("1. Scope", scope_opts, key="top_scope")
+scope = c1.selectbox("1. Scope (Facility or National)", scope_opts, key="top_scope")
 pkg = c2.selectbox("2. Policy Package", pkg_opts, index=min(4, len(pkg_opts) - 1), key="top_pkg")
 wtp_key = c3.selectbox("3. WTP Benchmark", list(cfg["wtp_benchmarks_usd"].keys()), index=1, key="top_wtp_key")
 wtp_usd = c4.number_input("WTP (USD/unit)", value=float(cfg["wtp_benchmarks_usd"][wtp_key]["value"]), min_value=10.0, step=25.0, key="top_wtp_usd")
@@ -725,6 +770,9 @@ if sub_f.empty:
 scoped_sir = sir_df if scope == "ALL FACILITIES" else sir_df[sir_df["fac"] == scope]
 sub_sir = scoped_sir if include_drafts else scoped_sir[scoped_sir["status"] == "Approved"]
 
+if sub_sir.empty and scope != "ALL FACILITIES":
+    st.warning(f"**{scope}** currently has no lab S/I/R rows in the database. Showing national reference rates for Markov continuity—paste rows for this facility in **Tab 4** to unlock its own lab profile.")
+
 rr, cp, ca, sr, fc, acc_g, cap_s, ast_cov, conc_boost = PKGS[pkg]
 dt = compute_amr_decision_tree(sub_sir, drug_costs_df, p_cfg, fx, uplift, ast_cov, conc_boost)
 
@@ -748,28 +796,44 @@ nmb_matrix = eff_matrix * wtp_usd - cost_matrix
 active_idx = pkg_names.index(pkg)
 sq_idx = pkg_names.index("Status Quo (No New Package)")
 prob_ce = float((nmb_matrix[:, active_idx] > nmb_matrix[:, sq_idx]).mean() * 100)
-fmt = lambda v: "N/A" if pd.isna(v) else (f"TZS {v*fx:,.0f}" if curr == "TZS" else f"${v:,.1f}")
 
-k1, k2, k3, k4 = st.columns(4)
-k1.metric("AMR Isolates (S/I/R)", f"{dt['total_isolates']:,} ({dt['p_s']*100:.0f}%/{dt['p_i']*100:.0f}%/{dt['p_r']*100:.0f}%)")
-k2.metric("10-Yr Disc. (3%) ΔC", fmt(base["cd"]))
-k3.metric(f"10-Yr {met}", f"{base['eff']:,.1f}")
-k4.metric("ICER | PSA CE%", f"{fmt(base['icer'])} | {prob_ce:.1f}%")
+kpi_dc = format_compact_money(base["cd"], fx, curr)
+kpi_icer = format_compact_money(base["icer"], fx, curr)
+kpi_dc_exact = "N/A" if pd.isna(base["cd"]) else (f"TZS {base['cd']*fx:,.0f}" if curr == "TZS" else f"${base['cd']:,.1f}")
+kpi_icer_exact = "N/A" if pd.isna(base["icer"]) else (f"TZS {base['icer']*fx:,.0f}" if curr == "TZS" else f"${base['icer']:,.1f}")
+
+st.markdown(
+    f'<div class="kpi-grid">'
+    f'<div class="kpi-card"><div class="kpi-title">AMR Isolates (Full S / I / R)</div>'
+    f'<div class="kpi-value">{dt["total_isolates"]:,} tested</div>'
+    f'<div class="kpi-sub">S: {dt["p_s"]*100:.1f}% ({dt["tot_s"]:,}) · I: {dt["p_i"]*100:.1f}% ({dt["tot_i"]:,}) · R: {dt["p_r"]*100:.1f}% ({dt["tot_r"]:,})</div></div>'
+    f'<div class="kpi-card blue"><div class="kpi-title">10-Yr Disc. (3%) ΔC</div>'
+    f'<div class="kpi-value">{kpi_dc}</div>'
+    f'<div class="kpi-sub">Exact: {kpi_dc_exact}</div></div>'
+    f'<div class="kpi-card amber"><div class="kpi-title">10-Yr {met}</div>'
+    f'<div class="kpi-value">{base["eff"]:,.1f}</div>'
+    f'<div class="kpi-sub">Deaths prevented/est: {base["av"]:,.0f}</div></div>'
+    f'<div class="kpi-card rose"><div class="kpi-title">ICER & PSA Cost-Effective %</div>'
+    f'<div class="kpi-value">{prob_ce:.1f}% CE</div>'
+    f'<div class="kpi-sub">ICER: {kpi_icer} ({kpi_icer_exact})</div></div>'
+    f'</div>',
+    unsafe_allow_html=True,
+)
 
 sh = dt["aware_shares"]
 st.markdown(
     f'<div class="aware-strip">'
-    f'<div class="aware-pill pill-access"><span class="pill-label">Access Mix</span><span class="pill-val">{sh["Access"]}%</span></div>'
-    f'<div class="aware-pill pill-watch"><span class="pill-label">Watch Mix</span><span class="pill-val">{sh["Watch"]}%</span></div>'
-    f'<div class="aware-pill pill-reserve"><span class="pill-label">Reserve Mix</span><span class="pill-val">{sh["Reserve"]}%</span></div>'
+    f'<div class="aware-pill pill-access"><span class="pill-label">Access</span><span class="pill-val">{sh["Access"]:.1f}%</span></div>'
+    f'<div class="aware-pill pill-watch"><span class="pill-label">Watch</span><span class="pill-val">{sh["Watch"]:.1f}%</span></div>'
+    f'<div class="aware-pill pill-reserve"><span class="pill-label">Reserve</span><span class="pill-val">{sh["Reserve"]:.1f}%</span></div>'
     f'<div class="aware-pill"><span class="pill-label">AST Coverage</span><span class="pill-val">{dt["ast_cov"]*100:.0f}%</span></div>'
-    f'<div class="aware-pill"><span class="pill-label">Est. LOS</span><span class="pill-val">{dt["expected_los"]:.1f} d</span></div>'
+    f'<div class="aware-pill"><span class="pill-label">Avg Hospital Stay</span><span class="pill-val">{dt["expected_los"]:.1f} days</span></div>'
     f'</div>',
     unsafe_allow_html=True,
 )
 
 tab0, tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "0. Realistic AMR Tree",
+    "0. Facility Tree & Plain Brief",
     "1. Markov Frontier & PSA",
     "2. Budget Impact & Export",
     "3. CHEERS 2022",
@@ -778,21 +842,32 @@ tab0, tab1, tab2, tab3, tab4, tab5 = st.tabs([
 ])
 
 fiscal_pct = (base["gross10_nom"] * fx) / max(1.0, nap_env_tzs) * 100.0
-ce_verdict = (
-    "Cost-effective vs. WTP threshold"
-    if (not pd.isna(base["icer"]) and base["icer"] <= wtp_usd)
-    else "Above WTP threshold — review phased roll-out or co-financing"
-)
+if pd.isna(base["icer"]):
+    verdict_short = "Review inputs"
+    suggestion_text = "Confirm that lab S/I/R counts and facility populations are entered before approving funding."
+elif base["icer"] <= wtp_usd and prob_ce >= 60:
+    verdict_short = "Strong value for money"
+    suggestion_text = (
+        f"Recommended for phased roll-out in **{scope}**, starting with high-burden wards and pairing "
+        f"procurement with NHIF/MoH co-financing so recurring lab supplies do not stall after year 1."
+    )
+else:
+    verdict_short = "Needs targeted/phased roll-out"
+    suggestion_text = (
+        f"Avoid a blanket nationwide rollout on day one. Pilot **{pkg}** in **{scope}**'s highest-resistance "
+        f"units first, negotiate MSD/MSD-pooled antibiotic & reagent prices, and review donor bridging."
+    )
+
 summary_rows = [
     {"Dimension": "Scope & Package", "Finding": f"{scope} | {pkg} ({persp})"},
-    {"Dimension": "Microbiological Burden", "Finding": f"{dt['total_isolates']:,} isolates; S/I/R {dt['p_s']*100:.1f}%/{dt['p_i']*100:.1f}%/{dt['p_r']*100:.1f}%; AST coverage {dt['ast_cov']*100:.0f}%"},
-    {"Dimension": "Acute Tree Handoff", "Finding": f"Expected CFR {dt['expected_cfr']*100:.1f}% -> Markov {base['cfr1']:.1f}%; Est. LOS {dt['expected_los']:.1f} days; Acute cost {fmt(dt['expected_cost_usd'])}"},
-    {"Dimension": "10-Yr CUA & PSA", "Finding": f"ΔC {fmt(base['cd'])}; {met} {base['eff']:,.1f}; ICER {fmt(base['icer'])} (WTP ${wtp_usd:,.0f}); PSA CE% {prob_ce:.1f}% ({ce_verdict})"},
+    {"Dimension": "AMR Breakdown", "Finding": f"{dt['total_isolates']:,} isolates — S {dt['p_s']*100:.1f}% ({dt['tot_s']:,}), I {dt['p_i']*100:.1f}% ({dt['tot_i']:,}), R {dt['p_r']*100:.1f}% ({dt['tot_r']:,})"},
+    {"Dimension": "Acute Tree Handoff", "Finding": f"Expected death rate {dt['expected_cfr']*100:.1f}% -> Markov {base['cfr1']:.1f}%; Stay {dt['expected_los']:.1f} days; Acute cost {kpi_dc_exact}"},
+    {"Dimension": "10-Yr CUA & PSA", "Finding": f"ΔC {kpi_dc_exact}; {met} {base['eff']:,.1f}; ICER {kpi_icer_exact}; PSA CE% {prob_ce:.1f}% ({verdict_short})"},
     {"Dimension": "NAP-AMR Fiscal Space", "Finding": f"10-Yr Nominal BIA is {fiscal_pct:.1f}% of TZS {nap_env_tzs/1e9:.2f}B reference envelope"},
 ]
 
 with tab0:
-    st.subheader("Realistic AMR Clinical & Microbiological Decision Tree")
+    st.subheader(f"AMR Clinical Decision Tree — {scope}")
     dot_src = f"""
     digraph AMRTree {{
         rankdir=LR;
@@ -800,60 +875,73 @@ with tab0:
         ranksep=0.65;
         node [shape=box, style="rounded,filled", fontname="Sans", fontsize=9.5, penwidth=1.2];
 
-        ROOT [label="Suspected Infection\\nn = {dt['total_isolates']:,}", fillcolor="#0F6E5C", fontcolor="#FFFFFF", color="#094237"];
-        AST_Y [label="Culture/AST Guided\\n{dt['ast_cov']*100:.0f}%", fillcolor="#E6F4F0", color="#0F6E5C"];
-        AST_N [label="Empirical Therapy\\n{(1-dt['ast_cov'])*100:.0f}%", fillcolor="#F1F5F9", color="#64748B"];
+        ROOT [label="Suspected Infection\\n{scope}\\nn = {dt['total_isolates']:,}", fillcolor="#0F6E5C", fontcolor="#FFFFFF", color="#094237"];
+        AST_Y [label="Lab Tested (AST)\\n{dt['ast_cov']*100:.0f}%", fillcolor="#E6F4F0", color="#0F6E5C"];
+        AST_N [label="Empirical Guess\\n{(1-dt['ast_cov'])*100:.0f}%", fillcolor="#F1F5F9", color="#64748B"];
 
-        S [label="Susceptible (S)\\n{dt['p_s']*100:.1f}%", fillcolor="#DCFCE7", color="#16A34A"];
-        I [label="Intermediate (I)\\n{dt['p_i']*100:.1f}%", fillcolor="#FEF3C7", color="#D97706"];
-        R [label="Resistant (R)\\n{dt['p_r']*100:.1f}%", fillcolor="#FEE2E2", color="#DC2626"];
+        S [label="Susceptible (S)\\n{dt['p_s']*100:.1f}% ({dt['tot_s']:,})", fillcolor="#DCFCE7", color="#16A34A"];
+        I [label="Intermediate (I)\\n{dt['p_i']*100:.1f}% ({dt['tot_i']:,})", fillcolor="#FEF3C7", color="#D97706"];
+        R [label="Resistant (R)\\n{dt['p_r']*100:.1f}% ({dt['tot_r']:,})", fillcolor="#FEE2E2", color="#DC2626"];
 
-        RC [label="Concordant / Escalated\\n{dt['p_concordant_r']*100:.0f}%", fillcolor="#FEF9C3", color="#CA8A04"];
-        RD [label="Discordant / Delayed\\n{dt['p_discordant_r']*100:.0f}%", fillcolor="#FECACA", color="#B91C1C"];
+        RC [label="Right Drug First Time\\n{dt['p_concordant_r']*100:.0f}%", fillcolor="#FEF9C3", color="#CA8A04"];
+        RD [label="Wrong / Delayed Drug\\n{dt['p_discordant_r']*100:.0f}%", fillcolor="#FECACA", color="#B91C1C"];
 
-        S_OUT [label="CFR {dt['cfr_s']*100:.1f}% | {fmt(dt['cost_s_usd'])}", fillcolor="#FFFFFF", color="#16A34A"];
-        I_OUT [label="CFR {dt['cfr_i']*100:.1f}% | {fmt(dt['cost_i_usd'])}", fillcolor="#FFFFFF", color="#D97706"];
-        RC_OUT [label="CFR {dt['cfr_r_conc']*100:.1f}% | {fmt(dt['cost_r_conc_usd'])}", fillcolor="#FFFFFF", color="#CA8A04"];
-        RD_OUT [label="CFR {dt['cfr_r_disc']*100:.1f}% | {fmt(dt['cost_r_disc_usd'])}", fillcolor="#FFFFFF", color="#B91C1C"];
+        S_OUT [label="Deaths {dt['cfr_s']*100:.1f}% | {format_compact_money(dt['cost_s_usd'], fx, curr)}", fillcolor="#FFFFFF", color="#16A34A"];
+        I_OUT [label="Deaths {dt['cfr_i']*100:.1f}% | {format_compact_money(dt['cost_i_usd'], fx, curr)}", fillcolor="#FFFFFF", color="#D97706"];
+        RC_OUT [label="Deaths {dt['cfr_r_conc']*100:.1f}% | {format_compact_money(dt['cost_r_conc_usd'], fx, curr)}", fillcolor="#FFFFFF", color="#CA8A04"];
+        RD_OUT [label="Deaths {dt['cfr_r_disc']*100:.1f}% | {format_compact_money(dt['cost_r_disc_usd'], fx, curr)}", fillcolor="#FFFFFF", color="#B91C1C"];
 
         ROOT -> AST_Y; ROOT -> AST_N;
         AST_Y -> S; AST_Y -> I; AST_Y -> R;
         AST_N -> S; AST_N -> I; AST_N -> R;
-        S -> S_OUT;
-        I -> I_OUT;
-        R -> RC; R -> RD;
-        RC -> RC_OUT;
-        RD -> RD_OUT;
+        S -> S_OUT; I -> I_OUT; R -> RC; R -> RD;
+        RC -> RC_OUT; RD -> RD_OUT;
     }}
     """
     try:
         st.graphviz_chart(dot_src, use_container_width=True)
     except Exception:
         st.dataframe(pd.DataFrame([
-            {"Pathway": "Susceptible (S)", "Share_%": round(dt["p_s"]*100, 1), "CFR_%": round(dt["cfr_s"]*100, 1), "Cost": fmt(dt["cost_s_usd"])},
-            {"Pathway": "Intermediate (I)", "Share_%": round(dt["p_i"]*100, 1), "CFR_%": round(dt["cfr_i"]*100, 1), "Cost": fmt(dt["cost_i_usd"])},
-            {"Pathway": "Resistant — Concordant", "Share_%": round(dt["p_r"]*dt["p_concordant_r"]*100, 1), "CFR_%": round(dt["cfr_r_conc"]*100, 1), "Cost": fmt(dt["cost_r_conc_usd"])},
-            {"Pathway": "Resistant — Discordant", "Share_%": round(dt["p_r"]*dt["p_discordant_r"]*100, 1), "CFR_%": round(dt["cfr_r_disc"]*100, 1), "Cost": fmt(dt["cost_r_disc_usd"])},
+            {"Pathway": "Susceptible (S)", "Count": dt["tot_s"], "Share_%": round(dt["p_s"]*100, 1), "Death_Rate_%": round(dt["cfr_s"]*100, 1)},
+            {"Pathway": "Intermediate (I)", "Count": dt["tot_i"], "Share_%": round(dt["p_i"]*100, 1), "Death_Rate_%": round(dt["cfr_i"]*100, 1)},
+            {"Pathway": "Resistant (R)", "Count": dt["tot_r"], "Share_%": round(dt["p_r"]*100, 1), "Death_Rate_%": round(dt["cfr_r"]*100, 1)},
         ]), use_container_width=True)
 
-    st.info(
-        f"**Tree -> Markov Handoff:** Expected Acute CFR = **{dt['expected_cfr']*100:.1f}%** "
-        f"(Markov post-intervention CFR = **{base['cfr1']:.1f}%** under `{pkg}`) · "
-        f"Expected Acute Cost = **{fmt(dt['expected_cost_usd'])}** · Reserve Escalation Share = **{dt['p_escalate_reserve']*100:.1f}%**"
-    )
-    st.metric("10-Yr Nominal BIA vs NAP-AMR Envelope", f"{fiscal_pct:.1f}% of TZS {nap_env_tzs/1e9:.2f}B")
+    g1, g2 = st.columns(2)
+    with g1:
+        st.caption(f"S / I / R Breakdown — {scope}")
+        sir_chart_df = pd.DataFrame({
+            "Category": ["Susceptible (S)", "Intermediate (I)", "Resistant (R)"],
+            "Isolates": [dt["tot_s"], dt["tot_i"], dt["tot_r"]],
+        }).set_index("Category")
+        st.bar_chart(sir_chart_df)
+    with g2:
+        st.caption(f"Antibiotic Mix (AWaRe) — {scope}")
+        aware_chart_df = pd.DataFrame({
+            "Group": ["Access", "Watch", "Reserve"],
+            "Share_%": [sh["Access"], sh["Watch"], sh["Reserve"]],
+        }).set_index("Group")
+        st.bar_chart(aware_chart_df)
 
     st.markdown(
-        f'<div class="brief-card"><h4>Executive Summary & Policy Interpretation</h4><ul>'
-        f'<li><strong>Clinical Stewardship:</strong> Under <code>{pkg}</code>, AST-guided concordance reaches <strong>{dt["p_concordant_r"]*100:.0f}%</strong> on resistant isolates, curbing discordant mortality (<strong>{dt["cfr_r_disc"]*100:.1f}%</strong>) and compressing average LOS to <strong>{dt["expected_los"]:.1f} days</strong>.</li>'
-        f'<li><strong>Value for Money:</strong> 10-year discounted ΔC is <strong>{fmt(base["cd"])}</strong> for <strong>{base["eff"]:,.1f}</strong> {met} (ICER <strong>{fmt(base["icer"])}</strong>; PSA probability cost-effective vs. Status Quo: <strong>{prob_ce:.1f}%</strong>). <em>{ce_verdict}.</em></li>'
-        f'<li><strong>Fiscal & Governance Note:</strong> Nominal 10-year BIA equals <strong>{fiscal_pct:.1f}%</strong> of the NAP-AMR 2023–2028 reference envelope. Reconcile catalog course prices against MSD/NHIF invoices and apply <code>LOW_N&lt;30</code> suppression checks for small hospital strata.</li>'
+        f'<div class="lay-card"><h4>What These Numbers Mean (Plain Language)</h4><ul>'
+        f'<li><strong>Resistance picture:</strong> Out of <strong>{dt["total_isolates"]:,}</strong> tested infections in <strong>{scope}</strong>, '
+        f'<strong>{dt["p_r"]*100:.1f}%</strong> did not respond normally to standard antibiotics, <strong>{dt["p_i"]*100:.1f}%</strong> were borderline (intermediate), '
+        f'and <strong>{dt["p_s"]*100:.1f}%</strong> were easily treatable.</li>'
+        f'<li><strong>Patient impact:</strong> Better lab testing and antibiotic guidance under <strong>{pkg}</strong> bring expected acute death risk from '
+        f'<strong>{dt["expected_cfr"]*100:.1f}%</strong> down toward <strong>{base["cfr1"]:.1f}%</strong> in the 10-year model and keep average stays around <strong>{dt["expected_los"]:.1f} days</strong>.</li>'
+        f'<li><strong>Money vs. health gain:</strong> Over 10 years, the extra net cost is <strong>{kpi_dc_exact}</strong> for <strong>{base["eff"]:,.1f}</strong> {met}. '
+        f'In <strong>{prob_ce:.1f}%</strong> of simulated runs, this package gives better value than doing nothing.</li>'
         f'</ul></div>',
         unsafe_allow_html=True,
     )
-    st.table(pd.DataFrame(summary_rows))
+    st.markdown(
+        f'<div class="rec-card"><strong>💡 Suggestion for the Decision Maker ({verdict_short}):</strong> {suggestion_text}</div>',
+        unsafe_allow_html=True,
+    )
 
 with tab1:
+    st.subheader(f"Cost-Effectiveness Frontier & PSA — {scope}")
     st.scatter_chart(fdf, x="Effect", y="Inc_Cost_USD", color="Status")
     st.table(fdf)
     ceaf_rows = []
@@ -866,7 +954,8 @@ with tab1:
     st.table(pd.DataFrame(ceaf_rows))
 
 with tab2:
-    st.bar_chart(base_tr_df.set_index("Year")[["Net_BIA_Nom_USD"]])
+    st.subheader(f"10-Year Budget Trajectory & Multi-Payer Split — {scope}")
+    st.bar_chart(base_tr_df.set_index("Year")[["Net_BIA_Nom_USD", "CapEx_Real_USD", "OpEx_Real_USD"]])
     moh_pct = float(min_map.get("moh_share_pct", 60))
     nhif_pct = float(min_map.get("nhif_share_pct", 25))
     oop_pct = max(0.0, 100.0 - moh_pct - nhif_pct)
@@ -953,7 +1042,7 @@ with tab4:
         st.success("Drug costs saved — AMR Tree, Markov & BIA recalculated live!")
         st.rerun()
 
-    st.subheader("Current Live S/I/R Dataset")
+    st.subheader(f"Current Live S/I/R Dataset — {scope}")
     st.dataframe(sub_sir, use_container_width=True)
 
 with tab5:
