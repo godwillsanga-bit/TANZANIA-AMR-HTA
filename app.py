@@ -70,7 +70,37 @@ SEED_FACS = [
     ("Benjamin Mkapa Hospital (BMH)", "Dodoma", "Zonal", 26000, 5500, 4680, 3510, 275000, 1200000, 50.0, "Approved"),
     ("Bugando Medical Centre (BMC)", "Mwanza", "Zonal", 28000, 5000, 5040, 3780, 270000, 1180000, 50.0, "Draft"),
     ("Kilimanjaro Christian Medical Centre (KCMC)", "Kilimanjaro", "Zonal", 24000, 4500, 4320, 3120, 265000, 1150000, 54.0, "Draft"),
+    ("Mbeya Zonal Referral Hospital (MZRH)", "Mbeya", "Zonal", 23000, 5200, 4140, 2990, 265000, 1150000, 51.0, "Draft"),
+    ("Mtwara Southern Zone Referral Hospital", "Mtwara", "Zonal", 18000, 4000, 3240, 2250, 260000, 1120000, 53.0, "Draft"),
+    ("Mnazi Mmoja Referral Hospital", "Unguja (Zanzibar)", "National/Zonal", 22000, 3500, 3960, 2860, 270000, 1180000, 51.0, "Draft"),
     ("Dodoma Regional Referral Hospital", "Dodoma", "Regional Referral", 18000, 6000, 3240, 2340, 262200, 1131600, 52.0, "Approved"),
+    ("Amana Regional Referral Hospital", "Dar es Salaam", "Regional Referral", 21000, 2500, 3780, 2835, 268000, 1160000, 49.0, "Draft"),
+    ("Mwananyamala Regional Referral Hospital", "Dar es Salaam", "Regional Referral", 20000, 2200, 3600, 2700, 268000, 1160000, 49.0, "Draft"),
+    ("Temeke Regional Referral Hospital", "Dar es Salaam", "Regional Referral", 22000, 2400, 3960, 2970, 268000, 1160000, 48.0, "Draft"),
+    ("Mount Meru Regional Referral Hospital", "Arusha", "Regional Referral", 19000, 7500, 3420, 2470, 265000, 1145000, 52.0, "Draft"),
+    ("Mawenzi Regional Referral Hospital", "Kilimanjaro", "Regional Referral", 16000, 5000, 2880, 2000, 260000, 1120000, 55.0, "Draft"),
+    ("Bombo Regional Referral Hospital", "Tanga", "Regional Referral", 18500, 5500, 3330, 2405, 262000, 1130000, 53.0, "Draft"),
+    ("Morogoro Regional Referral Hospital", "Morogoro", "Regional Referral", 19500, 6200, 3510, 2535, 262000, 1135000, 51.0, "Draft"),
+    ("Tumbi Regional Referral Hospital", "Pwani", "Regional Referral", 17500, 4800, 3150, 2275, 264000, 1140000, 52.0, "Draft"),
+    ("Sekou-Toure Regional Referral Hospital", "Mwanza", "Regional Referral", 19000, 5800, 3420, 2470, 262000, 1130000, 51.0, "Draft"),
+    ("Bukoba Regional Referral Hospital", "Kagera", "Regional Referral", 16500, 6500, 2970, 2060, 258000, 1110000, 54.0, "Draft"),
+    ("Musoma Regional Referral Hospital", "Mara", "Regional Referral", 16000, 7000, 2880, 2080, 258000, 1115000, 52.0, "Draft"),
+    ("Shinyanga Regional Referral Hospital", "Shinyanga", "Regional Referral", 17000, 8500, 3060, 2210, 260000, 1120000, 51.0, "Draft"),
+    ("Geita Regional Referral Hospital", "Geita", "Regional Referral", 17500, 6800, 3150, 2275, 260000, 1125000, 50.0, "Draft"),
+    ("Simiyu Regional Referral Hospital", "Simiyu", "Regional Referral", 15000, 8200, 2700, 1950, 256000, 1105000, 53.0, "Draft"),
+    ("Singida Regional Referral Hospital", "Singida", "Regional Referral", 15500, 7800, 2790, 1940, 258000, 1110000, 54.0, "Draft"),
+    ("Kitete Regional Referral Hospital", "Tabora", "Regional Referral", 17500, 8000, 3150, 2275, 260000, 1120000, 52.0, "Draft"),
+    ("Maweni Regional Referral Hospital", "Kigoma", "Regional Referral", 16500, 5200, 2970, 2060, 258000, 1110000, 54.0, "Draft"),
+    ("Katavi Regional Referral Hospital", "Katavi", "Regional Referral", 13500, 6500, 2430, 1690, 255000, 1100000, 55.0, "Draft"),
+    ("Manyara Regional Referral Hospital", "Manyara", "Regional Referral", 14500, 8800, 2610, 1810, 256000, 1105000, 54.0, "Draft"),
+    ("Iringa Regional Referral Hospital", "Iringa", "Regional Referral", 16500, 5400, 2970, 2145, 260000, 1125000, 53.0, "Draft"),
+    ("Mbeya Regional Referral Hospital", "Mbeya", "Regional Referral", 17500, 5600, 3150, 2275, 262000, 1130000, 51.0, "Draft"),
+    ("Njombe Regional Referral Hospital", "Njombe", "Regional Referral", 14000, 4600, 2520, 1750, 258000, 1110000, 55.0, "Draft"),
+    ("Songwe Regional Referral Hospital", "Songwe", "Regional Referral", 14500, 5800, 2610, 1810, 256000, 1105000, 54.0, "Draft"),
+    ("Songea Regional Referral Hospital", "Ruvuma", "Regional Referral", 16000, 5100, 2880, 2000, 258000, 1115000, 53.0, "Draft"),
+    ("Sumbawanga Regional Referral Hospital", "Rukwa", "Regional Referral", 15000, 6400, 2700, 1875, 256000, 1105000, 54.0, "Draft"),
+    ("Sokoine Regional Referral Hospital", "Lindi", "Regional Referral", 14500, 4200, 2610, 1810, 256000, 1105000, 54.0, "Draft"),
+    ("Ligula Regional Referral Hospital", "Mtwara", "Regional Referral", 15500, 4400, 2790, 1940, 258000, 1110000, 53.0, "Draft"),
 ]
 
 SEED_BUGS = [
@@ -120,6 +150,13 @@ def get_users() -> dict:
   }
 
 
+def ensure_columns(cur: sqlite3.Cursor, table: str, cols_ddl: dict[str, str]):
+  existing = {r[1] for r in cur.execute(f"PRAGMA table_info({table})").fetchall()}
+  for col, ddl in cols_ddl.items():
+    if col not in existing:
+      cur.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
+
+
 def init_db(db_path: str):
   conn = sqlite3.connect(db_path)
   cur = conn.cursor()
@@ -131,19 +168,33 @@ def init_db(db_path: str):
   cur.execute(
       "CREATE TABLE IF NOT EXISTS bugs("
       "id INTEGER PRIMARY KEY AUTOINCREMENT, fac TEXT, bug TEXT, d1 TEXT, aw1 TEXT, "
-      "tst REAL, rn REAL, d2 TEXT, aw2 TEXT, tzs REAL, dys REAL, "
-      "sector TEXT DEFAULT 'Human', origin TEXT DEFAULT 'HAI', specimen TEXT DEFAULT 'BLD', "
-      "loinc_code TEXT DEFAULT '', whonet_org TEXT DEFAULT '', snomed_org TEXT DEFAULT '', "
-      "ast_std TEXT DEFAULT 'CLSI', phenotype TEXT DEFAULT '', atc_d1 TEXT DEFAULT '', "
-      "atc_d2 TEXT DEFAULT '', ddd_per_1k REAL DEFAULT 0.0, ref_status TEXT DEFAULT 'OK', "
-      "status TEXT DEFAULT 'Draft')"
+      "tst REAL, rn REAL, d2 TEXT, aw2 TEXT, tzs REAL, dys REAL)"
   )
+  ensure_columns(cur, "facs", {"status": "TEXT DEFAULT 'Draft'"})
+  ensure_columns(cur, "bugs", {
+      "sector": "TEXT DEFAULT 'Human'",
+      "origin": "TEXT DEFAULT 'HAI'",
+      "specimen": "TEXT DEFAULT 'BLD'",
+      "loinc_code": "TEXT DEFAULT ''",
+      "whonet_org": "TEXT DEFAULT ''",
+      "snomed_org": "TEXT DEFAULT ''",
+      "ast_std": "TEXT DEFAULT 'CLSI'",
+      "phenotype": "TEXT DEFAULT ''",
+      "atc_d1": "TEXT DEFAULT ''",
+      "atc_d2": "TEXT DEFAULT ''",
+      "ddd_per_1k": "REAL DEFAULT 0.0",
+      "ref_status": "TEXT DEFAULT 'OK'",
+      "status": "TEXT DEFAULT 'Draft'",
+  })
+
   cur.execute(
       "CREATE TABLE IF NOT EXISTS one_health_env("
       "id INTEGER PRIMARY KEY AUTOINCREMENT, region TEXT, sector TEXT, site_type TEXT, "
       "indicator_org TEXT, esbl_pct REAL, carbapenem_flag TEXT, residue_ppm REAL, "
       "sampled_yr INTEGER, status TEXT DEFAULT 'Draft')"
   )
+  ensure_columns(cur, "one_health_env", {"status": "TEXT DEFAULT 'Draft'"})
+
   cur.execute(
       "CREATE TABLE IF NOT EXISTS params_registry("
       "key TEXT PRIMARY KEY, value REAL, dist TEXT, p1 REAL, p2 REAL, citation TEXT, updated_at TEXT)"
@@ -152,18 +203,30 @@ def init_db(db_path: str):
       "CREATE TABLE IF NOT EXISTS audit_log("
       "id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, user TEXT, action TEXT, details TEXT)"
   )
-  for tbl, ddl in [
-      ("facs", "ALTER TABLE facs ADD COLUMN status TEXT DEFAULT 'Draft'"),
-      ("bugs", "ALTER TABLE bugs ADD COLUMN status TEXT DEFAULT 'Draft'"),
-      ("one_health_env", "ALTER TABLE one_health_env ADD COLUMN status TEXT DEFAULT 'Draft'"),
-  ]:
-    cols = {r[1] for r in cur.execute(f"PRAGMA table_info({tbl})").fetchall()}
-    if "status" not in cols:
-      cur.execute(ddl)
+
+  # Backfill NULLs before deduplicating and indexing
+  cur.execute("UPDATE bugs SET sector='Human' WHERE sector IS NULL OR TRIM(sector)=''")
+  cur.execute("UPDATE bugs SET specimen='BLD' WHERE specimen IS NULL OR TRIM(specimen)=''")
+  cur.execute("UPDATE bugs SET ast_std='CLSI' WHERE ast_std IS NULL OR TRIM(ast_std)=''")
+  cur.execute("UPDATE bugs SET status='Draft' WHERE status IS NULL OR TRIM(status)=''")
+
   cur.execute(
-      "CREATE UNIQUE INDEX IF NOT EXISTS idx_bugs_strict_dedup "
-      "ON bugs(fac, bug, sector, specimen, ast_std, d1, d2, tst, rn)"
+      "DELETE FROM bugs WHERE id NOT IN ("
+      "SELECT MIN(id) FROM bugs "
+      "GROUP BY fac, bug, COALESCE(sector,'Human'), COALESCE(specimen,'BLD'), "
+      "COALESCE(ast_std,'CLSI'), d1, d2, tst, rn)"
   )
+  try:
+    cur.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_bugs_strict_dedup "
+        "ON bugs(fac, bug, sector, specimen, ast_std, d1, d2, tst, rn)"
+    )
+  except sqlite3.OperationalError:
+    cur.execute(
+        "CREATE INDEX IF NOT EXISTS idx_bugs_strict_dedup_nonunique "
+        "ON bugs(fac, bug, sector, specimen, ast_std, d1, d2, tst, rn)"
+    )
+
   if cur.execute("SELECT COUNT(*) FROM facs").fetchone()[0] == 0:
     cur.executemany("INSERT OR IGNORE INTO facs VALUES(?,?,?,?,?,?,?,?,?,?,?)", SEED_FACS)
   if cur.execute("SELECT COUNT(*) FROM bugs").fetchone()[0] == 0:
@@ -351,7 +414,8 @@ usr = st.session_state["usr"]
 st.title("🇹🇿 Tanzania National AMR HTA & One Health")
 st.caption(f"**{usr['name']}** | {usr['org']} (`{usr['role']}`)")
 if st.button("Sign Out"):
-  del st.session_state["usr"]; st.rerun()
+  del st.session_state["usr"]
+  st.rerun()
 
 conn = sqlite3.connect(DB_PATH)
 facs_df = pd.read_sql_query("SELECT * FROM facs", conn)
@@ -442,29 +506,40 @@ with tab2:
 with tab3:
   raw = st.text_area("Paste WHONET rows (fac,bug,d1,aw1,tst,rn,d2,aw2,tzs,dys,sector,origin,specimen,ast_std,loinc,atc1,atc2,ddd)")
   if st.button("Validate & Import WHONET"):
-    c = sqlite3.connect(DB_PATH); ok_n = 0
+    c = sqlite3.connect(DB_PATH)
+    ok_n = 0
     for ln in raw.strip().splitlines():
       parts = ln.split("\t") if "\t" in ln else ln.split(",")
       ok, msg = validate_whonet_row(parts)
       if not ok:
-        st.error(msg); continue
+        st.error(msg)
+        continue
       tst, rn = float(parts[4]), float(parts[5])
       flags = []
-      if tst < 30: flags.append("LOW_N<30")
-      if len(parts) < 16 or not parts[14].strip() or not parts[15].strip(): flags.append("MISSING_LOINC_ATC")
+      if tst < 30:
+        flags.append("LOW_N<30")
+      if len(parts) < 16 or not parts[14].strip() or not parts[15].strip():
+        flags.append("MISSING_LOINC_ATC")
       c.execute(
           "INSERT OR IGNORE INTO bugs(fac,bug,d1,aw1,tst,rn,d2,aw2,tzs,dys,sector,origin,specimen,ast_std,loinc_code,atc_d1,atc_d2,ddd_per_1k,ref_status,status) "
           "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'Draft')",
-          (parts[0].strip(), parts[1].strip(), parts[2].strip(), parts[3].strip(), tst, rn, parts[6].strip(), parts[7].strip(),
-           float(parts[8]), float(parts[9]), parts[10].strip(), parts[11].strip(), parts[12].strip(), parts[13].strip(),
-           parts[14].strip() if len(parts) > 14 else "", parts[15].strip() if len(parts) > 15 else "",
-           parts[16].strip() if len(parts) > 16 else "", float(parts[17]) if len(parts) > 17 and parts[17].strip() else 0.0,
-           ",".join(flags) if flags else "OK"),
+          (
+              parts[0].strip(), parts[1].strip(), parts[2].strip(), parts[3].strip(), tst, rn,
+              parts[6].strip(), parts[7].strip(), float(parts[8]), float(parts[9]),
+              parts[10].strip(), parts[11].strip(), parts[12].strip(), parts[13].strip(),
+              parts[14].strip() if len(parts) > 14 else "",
+              parts[15].strip() if len(parts) > 15 else "",
+              parts[16].strip() if len(parts) > 16 else "",
+              float(parts[17]) if len(parts) > 17 and parts[17].strip() else 0.0,
+              ",".join(flags) if flags else "OK",
+          ),
       )
       ok_n += 1
-    c.commit(); c.close()
+    c.commit()
+    c.close()
     if ok_n:
-      log_audit(usr["u"], "WHONET_IMPORT", f"Imported {ok_n} strict rows"); st.rerun()
+      log_audit(usr["u"], "WHONET_IMPORT", f"Imported {ok_n} strict rows")
+      st.rerun()
   if not sub_b.empty:
     st.dataframe(sub_b[["fac", "bug", "sector", "specimen", "ast_std", "tst", "rn", "ref_status", "status"]], use_container_width=True)
   st.dataframe(env_df, use_container_width=True)
@@ -473,6 +548,8 @@ with tab4:
   if usr["role"] in {"Admin", "Executive"} and st.button("Approve All Draft Antibiogram Rows"):
     c = sqlite3.connect(DB_PATH)
     c.execute("UPDATE bugs SET status='Approved' WHERE status='Draft'")
-    c.commit(); c.close()
-    log_audit(usr["u"], "APPROVE_BUGS", "Approved draft antibiograms"); st.rerun()
+    c.commit()
+    c.close()
+    log_audit(usr["u"], "APPROVE_BUGS", "Approved draft antibiograms")
+    st.rerun()
   st.dataframe(audit_df, use_container_width=True)
