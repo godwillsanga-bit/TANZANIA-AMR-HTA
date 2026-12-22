@@ -117,13 +117,43 @@ SEED_SIR = [
     ("Muhimbili National Hospital (MNH)", "Klebsiella pneumoniae", "Meropenem", "Reserve", 620, 90, 180, 480000, 10.0, "Human", "Approved"),
 ]
 
-SEED_DRUG_COSTS = [
-    ("Ceftriaxone", "Watch", 32000.0, 7.0, "1g IV BD x 7d (MSD/BoT ref)"),
-    ("Meropenem", "Reserve", 480000.0, 10.0, "1g IV TDS x 10d (Reserve)"),
-    ("Oxacillin", "Access", 22000.0, 7.0, "500mg-1g IV QDS x 7d"),
-    ("Amoxicillin-Clavulanate", "Access", 45000.0, 7.0, "1.2g IV TDS x 7d"),
-    ("Ciprofloxacin", "Watch", 18000.0, 7.0, "500mg PO BD x 7d"),
-    ("Vancomycin", "Watch", 320000.0, 10.0, "1g IV BD x 10d"),
+# Tanzania STG/NEMLIT & WHO AWaRe antibiotic catalog (indicative course anchors; verify MSD/facility invoices)
+TZ_ANTIBIOTIC_CATALOG = [
+    # Access
+    ("Amoxicillin", "Access", 14000.0, 5.0, "PO 500mg TDS x 5d (STG primary care)"),
+    ("Amoxicillin-Clavulanate", "Access", 45000.0, 7.0, "PO/IV 625mg-1.2g TDS x 7d"),
+    ("Ampicillin", "Access", 24000.0, 7.0, "IV 1-2g QDS x 7d (neonatal/sepsis)"),
+    ("Ampicillin-Cloxacillin", "Access", 21000.0, 7.0, "PO/IV 500mg QDS x 7d (common TZ combo)"),
+    ("Benzylpenicillin (Penicillin G)", "Access", 26000.0, 7.0, "IV 1.2-2.4g QDS x 7d"),
+    ("Phenoxymethylpenicillin (Penicillin V)", "Access", 12000.0, 7.0, "PO 500mg QDS x 7d (pharyngitis)"),
+    ("Cloxacillin", "Access", 20000.0, 7.0, "PO/IV 500mg QDS x 7d (MSSA/skin)"),
+    ("Oxacillin", "Access", 22000.0, 7.0, "IV 1-2g QDS x 7d"),
+    ("Cefalexin", "Access", 25000.0, 7.0, "PO 500mg TDS x 7d"),
+    ("Cefazolin", "Access", 38000.0, 2.0, "IV surgical prophylaxis / skin"),
+    ("Metronidazole", "Access", 15000.0, 7.0, "PO/IV 400-500mg TDS x 7d (anaerobic)"),
+    ("Gentamicin", "Access", 16000.0, 5.0, "IV/IM 5-7mg/kg OD x 5d"),
+    ("Doxycycline", "Access", 13000.0, 7.0, "PO 100mg BD x 7d (atypicals/STI)"),
+    ("Nitrofurantoin", "Access", 14000.0, 5.0, "PO 100mg BD x 5d (uncomplicated UTI)"),
+    ("Trimethoprim-Sulfamethoxazole (TMP-SMX)", "Access", 12000.0, 5.0, "PO 960mg BD x 5d"),
+    ("Chloramphenicol", "Access", 22000.0, 7.0, "PO/IV (restricted legacy STG use)"),
+    # Watch
+    ("Ceftriaxone", "Watch", 32000.0, 7.0, "IV 1-2g OD/BD x 7d (MSD/BoT ref)"),
+    ("Cefotaxime", "Watch", 42000.0, 7.0, "IV 1-2g TDS x 7d"),
+    ("Ceftazidime", "Watch", 95000.0, 7.0, "IV 1-2g TDS x 7d (Pseudomonas)"),
+    ("Cefuroxime", "Watch", 48000.0, 7.0, "PO/IV 500mg-1.5g BD/TDS x 7d"),
+    ("Ciprofloxacin", "Watch", 18000.0, 7.0, "PO/IV 500mg-400mg BD x 7d"),
+    ("Levofloxacin", "Watch", 44000.0, 7.0, "PO/IV 500-750mg OD x 7d"),
+    ("Azithromycin", "Watch", 24000.0, 5.0, "PO 500mg OD x 3-5d"),
+    ("Erythromycin", "Watch", 19000.0, 7.0, "PO 500mg QDS x 7d"),
+    ("Vancomycin", "Watch", 320000.0, 10.0, "IV 1g BD x 10d (MRSA)"),
+    ("Piperacillin-Tazobactam", "Watch", 290000.0, 7.0, "IV 4.5g TDS x 7d (nosocomial)"),
+    # Reserve
+    ("Meropenem", "Reserve", 480000.0, 10.0, "IV 1g TDS x 10d (Reserve)"),
+    ("Imipenem-Cilastatin", "Reserve", 460000.0, 10.0, "IV 500mg QDS x 10d (Reserve)"),
+    ("Colistin (Colistimethate)", "Reserve", 620000.0, 10.0, "IV MDR Gram-negative (Reserve)"),
+    ("Linezolid", "Reserve", 540000.0, 10.0, "PO/IV 600mg BD x 10d (Reserve)"),
+    ("Tigecycline", "Reserve", 680000.0, 10.0, "IV MDR salvage (Reserve)"),
+    ("Fosfomycin (IV)", "Reserve", 510000.0, 7.0, "IV MDR Gram-negative (Reserve)"),
 ]
 
 CHEERS_2022_TABLE = pd.DataFrame([
@@ -225,12 +255,12 @@ def init_db(db_path: str):
             "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
             SEED_SIR,
         )
-    if cur.execute("SELECT COUNT(*) FROM drug_costs").fetchone()[0] == 0:
-        cur.executemany(
-            "INSERT OR IGNORE INTO drug_costs(drug,aware,course_cost_tzs,duration_days,source_note,updated_at) "
-            "VALUES(?,?,?,?,?,?)",
-            [(d, a, c, dy, s, now) for d, a, c, dy, s in SEED_DRUG_COSTS],
-        )
+    # Merge all Tanzania STG/AWaRe antibiotics without overwriting user edits
+    cur.executemany(
+        "INSERT OR IGNORE INTO drug_costs(drug,aware,course_cost_tzs,duration_days,source_note,updated_at) "
+        "VALUES(?,?,?,?,?,?)",
+        [(d, a, c, dy, s, now) for d, a, c, dy, s in TZ_ANTIBIOTIC_CATALOG],
+    )
     if cur.execute("SELECT COUNT(*) FROM ministry_config").fetchone()[0] == 0:
         cur.executemany(
             "INSERT OR IGNORE INTO ministry_config(key,val_text,updated_at) VALUES(?,?,?)",
@@ -538,7 +568,7 @@ if top_r.button("Sign Out"):
 conn = get_conn(DB_PATH)
 facs_df = pd.read_sql_query("SELECT * FROM facs", conn)
 sir_df = pd.read_sql_query("SELECT * FROM sir_data", conn)
-drug_costs_df = pd.read_sql_query("SELECT * FROM drug_costs", conn)
+drug_costs_df = pd.read_sql_query("SELECT * FROM drug_costs ORDER BY aware, drug", conn)
 min_cfg_df = pd.read_sql_query("SELECT * FROM ministry_config", conn)
 donor_df = pd.read_sql_query("SELECT * FROM donor_config", conn)
 params_df = pd.read_sql_query("SELECT * FROM params_registry", conn)
@@ -624,15 +654,247 @@ tab0, tab1, tab2, tab3, tab4, tab5 = st.tabs([
 
 with tab0:
     st.subheader("Explicit Acute-Care Decision Tree (Live S/I/R Linked to Markov)")
-    dt_mermaid = f"""
-```mermaid
-flowchart LR
-    A[Suspected Infection<br/>n = {dt['total_isolates']:,}] --> B[Susceptible (S)<br/>{dt['p_s']*100:.1f}%]
-    A --> C[Intermediate (I)<br/>{dt['p_i']*100:.1f}%]
-    A --> D[Resistant (R)<br/>{dt['p_r']*100:.1f}%]
-    B --> B1[Survive: {(1-dt['cfr_s'])*100:.1f}%<br/>Cost: {fmt(dt['cost_s_usd'])}]
-    B --> B2[Death: {dt['cfr_s']*100:.1f}%]
-    C --> C1[Survive: {(1-dt['cfr_i'])*100:.1f}%<br/>Cost: {fmt(dt['cost_i_usd'])}]
-    C --> C2[Death: {dt['cfr_i']*100:.1f}%]
-    D --> D1[Survive: {(1-dt['cfr_r'])*100:.1f}%<br/>Cost: {fmt(dt['cost_r_usd'])}]
-    D --> D2[Death: {dt['cfr_r']*100:.1f}%]
+    dot_src = f"""
+    digraph AMRTree {{
+        rankdir=LR;
+        node [shape=box, style="rounded,filled", fontname="Sans", fontsize=10];
+        A [label="Suspected Infection\\nn = {dt['total_isolates']:,}", fillcolor="#E6F4EA", color="#0F5C4C"];
+        B [label="Susceptible (S)\\n{dt['p_s']*100:.1f}%", fillcolor="#F1F8F5"];
+        C [label="Intermediate (I)\\n{dt['p_i']*100:.1f}%", fillcolor="#FEF7E0"];
+        D [label="Resistant (R)\\n{dt['p_r']*100:.1f}%", fillcolor="#FCE8E6"];
+        B1 [label="Survive: {(1-dt['cfr_s'])*100:.1f}%\\nCost: {fmt(dt['cost_s_usd'])}", fillcolor="#FFFFFF"];
+        B2 [label="Death: {dt['cfr_s']*100:.1f}%", fillcolor="#FDECEA"];
+        C1 [label="Survive: {(1-dt['cfr_i'])*100:.1f}%\\nCost: {fmt(dt['cost_i_usd'])}", fillcolor="#FFFFFF"];
+        C2 [label="Death: {dt['cfr_i']*100:.1f}%", fillcolor="#FDECEA"];
+        D1 [label="Survive: {(1-dt['cfr_r'])*100:.1f}%\\nCost: {fmt(dt['cost_r_usd'])}", fillcolor="#FFFFFF"];
+        D2 [label="Death: {dt['cfr_r']*100:.1f}%", fillcolor="#FDECEA"];
+        A -> B; A -> C; A -> D;
+        B -> B1; B -> B2;
+        C -> C1; C -> C2;
+        D -> D1; D -> D2;
+    }}
+    """
+    try:
+        st.graphviz_chart(dot_src, use_container_width=True)
+    except Exception:
+        st.dataframe(
+            pd.DataFrame([
+                {"Branch": "Susceptible (S)", "Share_%": round(dt["p_s"] * 100, 1), "CFR_%": round(dt["cfr_s"] * 100, 1), "Cost": fmt(dt["cost_s_usd"])},
+                {"Branch": "Intermediate (I)", "Share_%": round(dt["p_i"] * 100, 1), "CFR_%": round(dt["cfr_i"] * 100, 1), "Cost": fmt(dt["cost_i_usd"])},
+                {"Branch": "Resistant (R)", "Share_%": round(dt["p_r"] * 100, 1), "CFR_%": round(dt["cfr_r"] * 100, 1), "Cost": fmt(dt["cost_r_usd"])},
+            ]),
+            use_container_width=True,
+        )
+    st.info(
+        f"**Decision Tree -> Markov Handoff:** Expected Acute CFR = **{dt['expected_cfr']*100:.1f}%** "
+        f"(reduces to **{base['cfr1']:.1f}%** under `{pkg}`) | Expected Acute Drug Cost = **{fmt(dt['expected_cost_usd'])}**"
+    )
+    fiscal_pct = (base["gross10_nom"] * fx) / max(1.0, nap_env_tzs) * 100.0
+    st.metric("10-Yr Nominal BIA vs NAP-AMR Envelope", f"{fiscal_pct:.1f}% of TZS {nap_env_tzs/1e9:.2f}B")
+
+with tab1:
+    st.scatter_chart(fdf, x="Effect", y="Inc_Cost_USD", color="Status")
+    st.table(fdf)
+    ceaf_rows = []
+    for w in [0, 101, 250, 500, 800, 1319, 1362, 2000]:
+        nmb_w = eff_matrix * w - cost_matrix
+        best_idx = nmb_w.argmax(axis=1)
+        probs = {k: round(float((best_idx == j).mean() * 100), 1) for j, k in enumerate(pkg_names)}
+        opt_idx = int(nmb_w.mean(axis=0).argmax())
+        ceaf_rows.append({"WTP_USD": w, "CEAF_Optimal_Pkg": pkg_names[opt_idx], "CEAF_Prob_%": probs[pkg_names[opt_idx]], f"{pkg}_Prob_%": probs[pkg]})
+    st.table(pd.DataFrame(ceaf_rows))
+
+with tab2:
+    st.bar_chart(base_tr_df.set_index("Year")[["Net_BIA_Nom_USD"]])
+    moh_pct = float(min_map.get("moh_share_pct", 60))
+    nhif_pct = float(min_map.get("nhif_share_pct", 25))
+    oop_pct = max(0.0, 100.0 - moh_pct - nhif_pct)
+    active_donors = donor_df[donor_df["active"] == 1] if not donor_df.empty else pd.DataFrame()
+    donor_total_tzs = float(active_donors["commitment_tzs"].sum()) if not active_donors.empty else 0.0
+    gross_nom_tzs = base["gross10_nom"] * fx
+    net_domestic_tzs = max(0.0, gross_nom_tzs - donor_total_tzs)
+
+    payer_df = pd.DataFrame([
+        {"Funding Source": "Donor Co-Financing (Optional)", "Amount_TZS": f"TZS {donor_total_tzs:,.0f}"},
+        {"Funding Source": f"MoH / Treasury ({moh_pct:.0f}% of domestic)", "Amount_TZS": f"TZS {net_domestic_tzs * moh_pct / 100:,.0f}"},
+        {"Funding Source": f"NHIF ({nhif_pct:.0f}% of domestic)", "Amount_TZS": f"TZS {net_domestic_tzs * nhif_pct / 100:,.0f}"},
+        {"Funding Source": f"Out-of-Pocket ({oop_pct:.0f}% of domestic)", "Amount_TZS": f"TZS {net_domestic_tzs * oop_pct / 100:,.0f}"},
+    ])
+    st.table(payer_df)
+
+    buf = io.BytesIO()
+    with pd.ExcelWriter(buf, engine="openpyxl") as w:
+        scoped_f.to_excel(w, sheet_name="Facilities", index=False)
+        sub_sir.to_excel(w, sheet_name="Facility_SIR_Data", index=False)
+        drug_costs_df.to_excel(w, sheet_name="Drug_Costs", index=False)
+        fdf.to_excel(w, sheet_name="Frontier_ICER", index=False)
+        base_tr_df.to_excel(w, sheet_name="Trajectory_BIA", index=False)
+        payer_df.to_excel(w, sheet_name="Multi_Payer_BIA", index=False)
+        donor_df.to_excel(w, sheet_name="Donor_Config", index=False)
+        audit_df.to_excel(w, sheet_name="Audit_Log", index=False)
+    st.download_button("📥 Export Complete 8-Sheet HTA Dossier (.xlsx)", buf.getvalue(), "Tanzania_AMR_HTA_Live.xlsx")
+
+with tab3:
+    st.dataframe(CHEERS_2022_TABLE, use_container_width=True)
+
+with tab4:
+    st.subheader("1. Paste Facility Data (Drug Name + Susceptible / Intermediate / Resistant)")
+    st.caption(
+        "Aggregate format: `facility, pathogen, drug_name, aware_class, S_count, I_count, R_count, course_cost_tzs, los_days` "
+        "| Or single-status rows: `facility, pathogen, drug_name, aware_class, Susceptible|Intermediate|Resistant, course_cost_tzs, los_days`"
+    )
+    raw_sir = st.text_area(
+        "Paste CSV or Tab-separated rows here",
+        placeholder="Dodoma Regional Referral Hospital, Klebsiella pneumoniae, Ceftriaxone, Watch, 50, 15, 85, 32000, 7.0",
+    )
+    if st.button("Save Pasted Facility S/I/R Data (Live Update)"):
+        c = get_conn(DB_PATH)
+        added = 0
+        for ln in raw_sir.strip().splitlines():
+            if not ln.strip():
+                continue
+            parts = [p.strip() for p in (ln.split("\t") if "\t" in ln else ln.split(","))]
+            if len(parts) < 5:
+                st.error(f"Skipped row (too few columns): {ln}")
+                continue
+            status_tok = parts[4].strip().lower()
+            try:
+                if status_tok in {"s", "susceptible", "i", "intermediate", "r", "resistant"}:
+                    s_c = 1.0 if status_tok in {"s", "susceptible"} else 0.0
+                    i_c = 1.0 if status_tok in {"i", "intermediate"} else 0.0
+                    r_c = 1.0 if status_tok in {"r", "resistant"} else 0.0
+                    cost_v = float(parts[5]) if len(parts) > 5 and parts[5] else 35000.0
+                    los_v = float(parts[6]) if len(parts) > 6 and parts[6] else 7.0
+                else:
+                    if len(parts) < 7:
+                        st.error(f"Skipped aggregate row (need S, I, R counts): {ln}")
+                        continue
+                    s_c, i_c, r_c = float(parts[4]), float(parts[5]), float(parts[6])
+                    cost_v = float(parts[7]) if len(parts) > 7 and parts[7] else 35000.0
+                    los_v = float(parts[8]) if len(parts) > 8 and parts[8] else 7.0
+                c.execute(
+                    "INSERT INTO sir_data(fac,bug,drug,aware,s_cnt,i_cnt,r_cnt,cost_tzs,los_days,sector,status) "
+                    "VALUES(?,?,?,?,?,?,?,?,?,'Human','Approved')",
+                    (parts[0], parts[1], parts[2], parts[3], s_c, i_c, r_c, cost_v, los_v),
+                )
+                added += 1
+            except ValueError:
+                st.error(f"Invalid number in row: {ln}")
+        c.commit(); c.close()
+        if added:
+            log_audit(usr["u"], "PASTE_SIR_DATA", f"Added {added} live S/I/R rows")
+            st.success(f"Added {added} rows — Decision Tree & Markov updated live!")
+            st.rerun()
+
+    st.subheader("2. Tanzania AWaRe Antibiotic Catalog & Live Cost Editor (TZS per Course)")
+    aware_filter = st.selectbox("Filter Catalog by AWaRe Group", ["All", "Access", "Watch", "Reserve"])
+    catalog_view = drug_costs_df if aware_filter == "All" else drug_costs_df[drug_costs_df["aware"] == aware_filter]
+    edited_costs = st.data_editor(
+        catalog_view[["drug", "aware", "course_cost_tzs", "duration_days", "source_note"]],
+        num_rows="dynamic",
+        use_container_width=True,
+        key=f"drug_cost_editor_{aware_filter}",
+    )
+    if st.button("Save Updated Drug Costs (Live Update)"):
+        c = get_conn(DB_PATH)
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        for r in edited_costs.itertuples(index=False):
+            if str(r.drug).strip():
+                c.execute(
+                    "INSERT OR REPLACE INTO drug_costs(drug,aware,course_cost_tzs,duration_days,source_note,updated_at) "
+                    "VALUES(?,?,?,?,?,?)",
+                    (str(r.drug).strip(), str(r.aware).strip(), float(r.course_cost_tzs), float(r.duration_days), str(r.source_note), now),
+                )
+        c.commit(); c.close()
+        log_audit(usr["u"], "UPDATE_DRUG_COSTS", f"Updated {aware_filter} drug course costs table")
+        st.success("Drug costs saved — Decision Tree, Markov & BIA recalculated live!")
+        st.rerun()
+
+    st.subheader("Current Live S/I/R Dataset")
+    st.dataframe(sub_sir, use_container_width=True)
+
+with tab5:
+    st.subheader("1. Ministry of Health / Treasury Data")
+    m1, m2, m3, m4, m5 = st.columns(5)
+    new_env = m1.number_input("NAP-AMR Envelope (TZS)", value=nap_env_tzs, step=1_000_000_000.0)
+    new_fx = m2.number_input("BoT FX (TZS/USD)", value=saved_fx, step=10.0)
+    new_moh = m3.number_input("MoH Share (%)", 0, 100, int(float(min_map.get("moh_share_pct", 60))))
+    new_nhif = m4.number_input("NHIF Share (%)", 0, 100, int(float(min_map.get("nhif_share_pct", 25))))
+    new_note = m5.text_input("Policy Note", value=min_map.get("policy_note", ""))
+    if st.button("Save Ministry Data"):
+        c = get_conn(DB_PATH)
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        for k, v in [
+            ("nap_amr_envelope_tzs", str(new_env)),
+            ("fx_tzs_per_usd", str(new_fx)),
+            ("moh_share_pct", str(new_moh)),
+            ("nhif_share_pct", str(new_nhif)),
+            ("policy_note", new_note),
+        ]:
+            c.execute("INSERT OR REPLACE INTO ministry_config(key,val_text,updated_at) VALUES(?,?,?)", (k, v, now))
+        c.commit(); c.close()
+        log_audit(usr["u"], "UPDATE_MINISTRY_DATA", f"Envelope={new_env:,.0f} TZS, FX={new_fx}, MoH={new_moh}%, NHIF={new_nhif}%")
+        st.success("Ministry data saved live!")
+        st.rerun()
+
+    st.subheader("2. Optional Donor Data (Only When Needed)")
+    use_donor = st.checkbox("Add or manage Donor Co-Financing (CDC / WHO / Global Fund)", value=not donor_df.empty)
+    if use_donor:
+        d1, d2, d3 = st.columns(3)
+        d_name = d1.text_input("Donor / Partner Name", placeholder="CDC Tanzania")
+        d_amt = d2.number_input("Commitment (TZS)", value=0.0, step=100_000_000.0)
+        d_focus = d3.text_input("Focus Area", placeholder="Lab AST / AMS Training")
+        if st.button("Add Donor Commitment") and d_name.strip():
+            c = get_conn(DB_PATH)
+            c.execute(
+                "INSERT INTO donor_config(donor_name,commitment_tzs,focus_area,active,updated_at) VALUES(?,?,?,1,?)",
+                (d_name.strip(), float(d_amt), d_focus.strip(), datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+            )
+            c.commit(); c.close()
+            log_audit(usr["u"], "ADD_DONOR", f"{d_name}: {d_amt:,.0f} TZS")
+            st.rerun()
+        if not donor_df.empty:
+            st.dataframe(donor_df, use_container_width=True)
+            if st.button("Clear All Donor Entries"):
+                c = get_conn(DB_PATH)
+                c.execute("DELETE FROM donor_config")
+                c.commit(); c.close()
+                st.rerun()
+
+    st.subheader("3. Password Management (Self-Service & Admin)")
+    cur_pw = st.text_input("Current Password", type="password", key="pw_cur")
+    new_pw = st.text_input("New Password (min 8 chars)", type="password", key="pw_new")
+    new_pw2 = st.text_input("Confirm New Password", type="password", key="pw_new2")
+    if st.button("Change My Password"):
+        live_users, _ = get_users()
+        rec = live_users.get(usr["u"])
+        if not rec or not verify_password(cur_pw, rec.get("hash", "")):
+            st.error("Current password is incorrect.")
+        elif len(new_pw) < 8 or new_pw != new_pw2:
+            st.error("New passwords must match and be at least 8 characters.")
+        else:
+            update_user_password(usr["u"], new_pw, usr["u"], "PASSWORD_CHANGE")
+            st.success("Password updated.")
+            st.rerun()
+
+    if usr["role"] == "Admin" and not auth_users_df.empty:
+        st.dataframe(auth_users_df, use_container_width=True)
+        target_u = st.selectbox("Reset Account", auth_users_df["username"].tolist())
+        reset_pw = st.text_input("Reset Password (min 8 chars)", type="password", key="pw_admin_reset")
+        if st.button("Reset User Password") and len(reset_pw) >= 8:
+            update_user_password(target_u, reset_pw, usr["u"], "ADMIN_PASSWORD_RESET")
+            st.success(f"Password rotated for {target_u}.")
+            st.rerun()
+        if st.button("Re-Seed Starter Accounts (Overwrite SQLite Hashes)"):
+            c = get_conn(DB_PATH)
+            seed_starter_auth_users(c.cursor(), overwrite=True)
+            c.commit(); c.close()
+            log_audit(usr["u"], "RESEED_AUTH_USERS", "Re-seeded starter accounts with fresh salted hashes")
+            st.success("Starter accounts re-seeded.")
+            st.rerun()
+
+    st.subheader("Audit Log & Snapshot Backup")
+    if os.path.exists(DB_PATH):
+        with open(DB_PATH, "rb") as dbf:
+            st.download_button("🗄️ Download Live SQLite Snapshot (.db)", dbf.read(), "tanzania_35_hospitals_v2_snapshot.db")
+    st.dataframe(audit_df, use_container_width=True)
