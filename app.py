@@ -117,9 +117,9 @@ CHEERS_2022_TABLE = pd.DataFrame([
     {"Item": "1–2. Title & Abstract", "Status": "Compliant", "Notes": "Tanzania 35-hospital AMR HTA, CUA, BIA & One Health"},
     {"Item": "5. Perspective", "Status": "Compliant", "Notes": "Societal (One Health) & Healthcare Payer"},
     {"Item": "13. Discounting & Inflation", "Status": "Compliant", "Notes": "3% real discounting; separate nominal BIA uplift"},
-    {"Item": "16. Analytics & Uncertainty", "Status": "Compliant", "Notes": "Multi-strategy PSA, CEAC, CEAF, EVPI, Frontier, Tornado"},
+    {"Item": "16. Analytics & Uncertainty", "Status": "Compliant", "Notes": "Multi-strategy PSA, CEAC, CEAF, EVPI, Frontier"},
     {"Item": "20. Distributional Equity", "Status": "Compliant", "Notes": "Rural-weighted NMB + tier coverage equity audit"},
-    {"Item": "24. Governance & Conflicts", "Status": "Compliant", "Notes": "pbkdf2_hmac auth, Draft/Verified/Approved, audit_log"},
+    {"Item": "24. Governance & Conflicts", "Status": "Compliant", "Notes": "pbkdf2_hmac auth, Draft/Approved, audit_log"},
 ])
 
 
@@ -329,7 +329,7 @@ def simulate_markov(
     )
     df = 1.0 / ((1.0 + dr) ** (t - 0.5))
     inf_f = (1.0 + ir) ** (t - 1)
-    yr_outlay_real = prog_real if t > 1 else prog_real
+    yr_outlay_real = prog_real
     da = ((ir0 * float(p_cfg["daly_ir"]["value"]) + is0 * float(p_cfg["daly_is"]["value"]))
           - (ir1 * float(p_cfg["daly_ir"]["value"]) + is1 * float(p_cfg["daly_is"]["value"]))) * df
     qg = ((s1 * float(p_cfg["util_s"]["value"]) + is1 * float(p_cfg["util_is"]["value"]) + ir1 * float(p_cfg["util_ir"]["value"]) + r1 * float(p_cfg["util_r"]["value"]))
@@ -437,10 +437,11 @@ params_df = pd.read_sql_query("SELECT * FROM params_registry", conn)
 audit_df = pd.read_sql_query("SELECT * FROM audit_log ORDER BY id DESC LIMIT 150", conn)
 conn.close()
 
+pkg_opts = [k for k in PKGS if k != "Status Quo (No New Package)"]
 c1, c2, c3, c4 = st.columns(4)
 scope_opts = [usr["fac"]] if usr["role"] == "Facility" else ["ALL FACILITIES (35 Referral Hospitals)"] + facs_df["name"].tolist()
 scope = c1.selectbox("Scope", scope_opts)
-pkg = c2.selectbox("Package", [k for k in PKGS if k != "Status Quo (No New Package)"], index=5)
+pkg = c2.selectbox("Package", pkg_opts, index=min(4, len(pkg_opts) - 1))
 wtp_key = c3.selectbox("WTP Benchmark", list(cfg["wtp_benchmarks_usd"].keys()), index=1)
 wtp_usd = c4.number_input("WTP (USD/unit)", value=float(cfg["wtp_benchmarks_usd"][wtp_key]["value"]), min_value=10.0, step=25.0)
 st.caption(cfg["wtp_benchmarks_usd"][wtp_key]["source"])
@@ -480,8 +481,8 @@ base = simulate_markov(pop, herd, ps, pr, mis, mir, rr, cp, ca, sr, fc * max(1, 
 rng = np.random.default_rng(42)
 n_psa = 200
 pkg_names = list(PKGS.keys())
-nmb_matrix = np.zeros((n_psa, len(pkg_names)))
-active_psa = []
+eff_matrix = np.zeros((n_psa, len(pkg_names)))
+cost_matrix = np.zeros((n_psa, len(pkg_names)))
 for d in range(n_psa):
   p_tmp = {k: {**v, "value": sample_param(rng, v)} for k, v in p_cfg.items()}
   pr_s = float(np.clip(pr * np.exp(rng.normal(0, 0.15)), 0.01, 0.45))
@@ -490,10 +491,10 @@ for d in range(n_psa):
     rv, cpv, cav, srv, fcv, _, caps_v, _ = PKGS[k]
     rr_s = 1.0 if rv == 1.0 else float(np.clip(rv * np.exp(rng.normal(0, 0.12)), 0.25, 0.98))
     out = simulate_markov(pop, herd, ps, pr_s, mis, mir_s, rr_s, cpv, cav, srv, fcv * max(1, len(sub_f)), caps_v, persp, met, wtp_usd, dr, ir, uplift, p_tmp, rural_share, env_coupling)
-    nmb_matrix[d, j] = out["nmb"]
-    if k == pkg:
-      active_psa.append({"Effect": out["eff"], "Inc_Cost_USD": out["cd"], "NMB_USD": out["nmb"]})
+    eff_matrix[d, j] = out["eff"]
+    cost_matrix[d, j] = out["cd"]
 
+nmb_matrix = eff_matrix * wtp_usd - cost_matrix
 active_idx = pkg_names.index(pkg)
 sq_idx = pkg_names.index("Status Quo (No New Package)")
 prob_ce = float((nmb_matrix[:, active_idx] > nmb_matrix[:, sq_idx]).mean() * 100)
@@ -534,14 +535,20 @@ with tab1:
   st.subheader("Multi-Strategy CEAC & CEAF")
   ceaf_rows = []
   for w in [0, 101, 250, 500, 800, 1153, 1362, 2000]:
-    scores = nmb_matrix + (np.array([PKGS[k][7] for k in pkg_names]) * 0.0)
-    # Recompute NMB at WTP w from active_psa approximation
-    inc_eff = np.array([r["Effect"] for r in active_psa])
-    inc_c = np.array([r["Inc_Cost_USD"] for r in active_psa])
-    p_w = float((inc_eff * w - inc_c > 0).mean() * 100)
-    ceaf_rows.append({"WTP_USD": w, f"{pkg}_Prob_%": round(p_w, 1), "CEAF_Optimal_Pkg": pkg if (inc_eff * w - inc_c).mean() > 0 else "Status Quo"})
-  st.line_chart(pd.DataFrame(ceaf_rows).set_index("WTP_USD")[[f"{pkg}_Prob_%"]])
-  st.table(pd.DataFrame(ceaf_rows))
+    nmb_w = eff_matrix * w - cost_matrix
+    best_idx = nmb_w.argmax(axis=1)
+    probs = {k: round(float((best_idx == j).mean() * 100), 1) for j, k in enumerate(pkg_names)}
+    mean_nmbs = nmb_w.mean(axis=0)
+    opt_idx = int(mean_nmbs.argmax())
+    ceaf_rows.append({
+        "WTP_USD": w,
+        "CEAF_Optimal_Pkg": pkg_names[opt_idx],
+        "CEAF_Prob_%": probs[pkg_names[opt_idx]],
+        f"{pkg}_Prob_%": probs[pkg],
+    })
+  ceaf_df = pd.DataFrame(ceaf_rows)
+  st.line_chart(ceaf_df.set_index("WTP_USD")[["CEAF_Prob_%", f"{pkg}_Prob_%"]])
+  st.table(ceaf_df)
 
 with tab2:
   bia_basis = st.radio("BIA Basis", ["Nominal (Inflation-Adjusted)", f"Real (Constant {cfg['meta']['base_year']})"], horizontal=True)
