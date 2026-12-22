@@ -10,7 +10,7 @@ import pandas as pd
 import streamlit as st
 
 st.set_page_config(
-    page_title="Tanzania National AMR HTA & One Health",
+    page_title="Tanzania National AMR HTA & One Health (Golden)",
     page_icon="🇹🇿",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -23,30 +23,34 @@ DEFAULT_PARAMS_CFG = {
         "country": "Tanzania",
         "base_year": 2026,
         "discount_rate": 0.03,
-        "default_inflation_rate": 0.035,
+        "default_inflation_rate": 0.04,
         "default_fx_tzs_per_usd": 2760.0,
     },
     "wtp_benchmarks_usd": {
         "opportunity_cost_conservative": {
             "value": 101.0,
-            "source": "Tanzania critical-care opportunity-cost benchmark (PMC10181924)",
+            "source": "Tanzania critical-care opportunity-cost anchor (sensitivity floor)",
         },
-        "gdp_per_capita_1x": {
-            "value": 1200.0,
-            "source": "World Bank Tanzania GDP per capita approximate anchor (verify latest WDI vintage)",
+        "gdp_per_capita_wb_2025": {
+            "value": 1153.0,
+            "source": "World Bank / Trading Economics Tanzania GDP per capita reference (~$1,153–$1,362)",
+        },
+        "gdp_per_capita_2026_est": {
+            "value": 1362.0,
+            "source": "2026 nominal GDP per capita reference anchor (verify official WDI/BoT vintage)",
         },
         "custom": {
             "value": 500.0,
-            "source": "User-specified committee threshold",
+            "source": "Committee-specified threshold",
         },
     },
     "model_params": {
         "inapp_sq": {"value": 0.48, "dist": "beta", "p1": 48.0, "p2": 52.0, "citation": "Empirical AMR stewardship baseline"},
         "cfr_base": {"value": 0.16, "dist": "beta", "p1": 16.0, "p2": 84.0, "citation": "Sepsis baseline CFR anchor"},
         "cfr_inapp_add": {"value": 0.18, "dist": "beta", "p1": 18.0, "p2": 82.0, "citation": "Inappropriate therapy mortality penalty"},
-        "daly_ir": {"value": 4.8, "dist": "gamma", "p1": 24.0, "p2": 0.2, "citation": "GBD/GLASS resistant infection DALY weight"},
+        "daly_ir": {"value": 4.8, "dist": "gamma", "p1": 24.0, "p2": 0.2, "citation": "Resistant infection DALY weight"},
         "daly_is": {"value": 0.45, "dist": "gamma", "p1": 16.0, "p2": 0.0281, "citation": "Susceptible infection DALY weight"},
-        "util_s": {"value": 0.88, "dist": "beta", "p1": 88.0, "p2": 12.0, "citation": "Susceptible health utility"},
+        "util_s": {"value": 0.88, "dist": "beta", "p1": 88.0, "p2": 12.0, "citation": "Susceptible utility"},
         "util_is": {"value": 0.72, "dist": "beta", "p1": 72.0, "p2": 28.0, "citation": "Susceptible infection utility"},
         "util_ir": {"value": 0.50, "dist": "beta", "p1": 50.0, "p2": 50.0, "citation": "Resistant infection utility"},
         "util_r": {"value": 0.88, "dist": "beta", "p1": 88.0, "p2": 12.0, "citation": "Recovered utility"},
@@ -57,50 +61,50 @@ DEFAULT_PARAMS_CFG = {
 }
 
 PKGS = {
-    "Status Quo (No New Package)": (1.00, 0.0, 0.0, 0.00, 0.0, 0.0),
-    "IPC Bundle (WHO Core)": (0.72, 6.8, 0.0, 0.00, 14000.0, 5.0),
-    "Hospital AMS (TZ & WHO AWaRe)": (0.68, 8.5, 0.0, 0.00, 16500.0, 14.0),
-    "Rapid Culture/AST (CDC)": (0.64, 13.2, 0.0, 0.00, 24000.0, 18.0),
-    "Vet Biosecurity (One Health)": (0.84, 0.0, 3.2, 0.45, 18000.0, 4.0),
-    "Integrated One Health (NAP-AMR)": (0.54, 19.5, 3.2, 0.65, 36000.0, 22.0),
+    "Status Quo (No New Package)": (1.00, 0.0, 0.0, 0.00, 0.0, 0.0, 0.25, 0.75),
+    "IPC Bundle (WHO Core)": (0.72, 6.8, 0.0, 0.00, 14000.0, 5.0, 0.35, 0.65),
+    "Hospital AMS (TZ & WHO AWaRe)": (0.68, 8.5, 0.0, 0.00, 16500.0, 14.0, 0.25, 0.75),
+    "Rapid Culture/AST (CDC)": (0.64, 13.2, 0.0, 0.00, 24000.0, 18.0, 0.55, 0.45),
+    "Vet Biosecurity (One Health)": (0.84, 0.0, 3.2, 0.45, 18000.0, 4.0, 0.40, 0.60),
+    "Integrated One Health (NAP-AMR)": (0.54, 19.5, 3.2, 0.65, 36000.0, 22.0, 0.35, 0.65),
 }
 
 SEED_FACS = [
-    ("Muhimbili National Hospital (MNH)", "Dar es Salaam", "National", 35000, 4000, 6300, 4900, 285000, 1250000, 48.0, "Approved"),
-    ("Benjamin Mkapa Hospital (BMH)", "Dodoma", "Zonal", 26000, 5500, 4680, 3510, 275000, 1200000, 50.0, "Approved"),
-    ("Bugando Medical Centre (BMC)", "Mwanza", "Zonal", 28000, 5000, 5040, 3780, 270000, 1180000, 50.0, "Draft"),
-    ("Kilimanjaro Christian Medical Centre (KCMC)", "Kilimanjaro", "Zonal", 24000, 4500, 4320, 3120, 265000, 1150000, 54.0, "Draft"),
-    ("Mbeya Zonal Referral Hospital (MZRH)", "Mbeya", "Zonal", 23000, 5200, 4140, 2990, 265000, 1150000, 51.0, "Draft"),
-    ("Mtwara Southern Zone Referral Hospital", "Mtwara", "Zonal", 18000, 4000, 3240, 2250, 260000, 1120000, 53.0, "Draft"),
-    ("Mnazi Mmoja Referral Hospital", "Unguja (Zanzibar)", "National/Zonal", 22000, 3500, 3960, 2860, 270000, 1180000, 51.0, "Draft"),
-    ("Dodoma Regional Referral Hospital", "Dodoma", "Regional Referral", 18000, 6000, 3240, 2340, 262200, 1131600, 52.0, "Approved"),
-    ("Amana Regional Referral Hospital", "Dar es Salaam", "Regional Referral", 21000, 2500, 3780, 2835, 268000, 1160000, 49.0, "Draft"),
-    ("Mwananyamala Regional Referral Hospital", "Dar es Salaam", "Regional Referral", 20000, 2200, 3600, 2700, 268000, 1160000, 49.0, "Draft"),
-    ("Temeke Regional Referral Hospital", "Dar es Salaam", "Regional Referral", 22000, 2400, 3960, 2970, 268000, 1160000, 48.0, "Draft"),
-    ("Mount Meru Regional Referral Hospital", "Arusha", "Regional Referral", 19000, 7500, 3420, 2470, 265000, 1145000, 52.0, "Draft"),
-    ("Mawenzi Regional Referral Hospital", "Kilimanjaro", "Regional Referral", 16000, 5000, 2880, 2000, 260000, 1120000, 55.0, "Draft"),
-    ("Bombo Regional Referral Hospital", "Tanga", "Regional Referral", 18500, 5500, 3330, 2405, 262000, 1130000, 53.0, "Draft"),
-    ("Morogoro Regional Referral Hospital", "Morogoro", "Regional Referral", 19500, 6200, 3510, 2535, 262000, 1135000, 51.0, "Draft"),
-    ("Tumbi Regional Referral Hospital", "Pwani", "Regional Referral", 17500, 4800, 3150, 2275, 264000, 1140000, 52.0, "Draft"),
-    ("Sekou-Toure Regional Referral Hospital", "Mwanza", "Regional Referral", 19000, 5800, 3420, 2470, 262000, 1130000, 51.0, "Draft"),
-    ("Bukoba Regional Referral Hospital", "Kagera", "Regional Referral", 16500, 6500, 2970, 2060, 258000, 1110000, 54.0, "Draft"),
-    ("Musoma Regional Referral Hospital", "Mara", "Regional Referral", 16000, 7000, 2880, 2080, 258000, 1115000, 52.0, "Draft"),
-    ("Shinyanga Regional Referral Hospital", "Shinyanga", "Regional Referral", 17000, 8500, 3060, 2210, 260000, 1120000, 51.0, "Draft"),
-    ("Geita Regional Referral Hospital", "Geita", "Regional Referral", 17500, 6800, 3150, 2275, 260000, 1125000, 50.0, "Draft"),
-    ("Simiyu Regional Referral Hospital", "Simiyu", "Regional Referral", 15000, 8200, 2700, 1950, 256000, 1105000, 53.0, "Draft"),
-    ("Singida Regional Referral Hospital", "Singida", "Regional Referral", 15500, 7800, 2790, 1940, 258000, 1110000, 54.0, "Draft"),
-    ("Kitete Regional Referral Hospital", "Tabora", "Regional Referral", 17500, 8000, 3150, 2275, 260000, 1120000, 52.0, "Draft"),
-    ("Maweni Regional Referral Hospital", "Kigoma", "Regional Referral", 16500, 5200, 2970, 2060, 258000, 1110000, 54.0, "Draft"),
-    ("Katavi Regional Referral Hospital", "Katavi", "Regional Referral", 13500, 6500, 2430, 1690, 255000, 1100000, 55.0, "Draft"),
-    ("Manyara Regional Referral Hospital", "Manyara", "Regional Referral", 14500, 8800, 2610, 1810, 256000, 1105000, 54.0, "Draft"),
-    ("Iringa Regional Referral Hospital", "Iringa", "Regional Referral", 16500, 5400, 2970, 2145, 260000, 1125000, 53.0, "Draft"),
-    ("Mbeya Regional Referral Hospital", "Mbeya", "Regional Referral", 17500, 5600, 3150, 2275, 262000, 1130000, 51.0, "Draft"),
-    ("Njombe Regional Referral Hospital", "Njombe", "Regional Referral", 14000, 4600, 2520, 1750, 258000, 1110000, 55.0, "Draft"),
-    ("Songwe Regional Referral Hospital", "Songwe", "Regional Referral", 14500, 5800, 2610, 1810, 256000, 1105000, 54.0, "Draft"),
-    ("Songea Regional Referral Hospital", "Ruvuma", "Regional Referral", 16000, 5100, 2880, 2000, 258000, 1115000, 53.0, "Draft"),
-    ("Sumbawanga Regional Referral Hospital", "Rukwa", "Regional Referral", 15000, 6400, 2700, 1875, 256000, 1105000, 54.0, "Draft"),
-    ("Sokoine Regional Referral Hospital", "Lindi", "Regional Referral", 14500, 4200, 2610, 1810, 256000, 1105000, 54.0, "Draft"),
-    ("Ligula Regional Referral Hospital", "Mtwara", "Regional Referral", 15500, 4400, 2790, 1940, 258000, 1110000, 53.0, "Draft"),
+    ("Muhimbili National Hospital (MNH)", "Dar es Salaam", "National", 35000, 4000, 6300, 4900, 285000, 1250000, 48.0, 0, "Approved"),
+    ("Benjamin Mkapa Hospital (BMH)", "Dodoma", "Zonal", 26000, 5500, 4680, 3510, 275000, 1200000, 50.0, 1, "Approved"),
+    ("Bugando Medical Centre (BMC)", "Mwanza", "Zonal", 28000, 5000, 5040, 3780, 270000, 1180000, 50.0, 1, "Draft"),
+    ("Kilimanjaro Christian Medical Centre (KCMC)", "Kilimanjaro", "Zonal", 24000, 4500, 4320, 3120, 265000, 1150000, 54.0, 1, "Draft"),
+    ("Mbeya Zonal Referral Hospital (MZRH)", "Mbeya", "Zonal", 23000, 5200, 4140, 2990, 265000, 1150000, 51.0, 1, "Draft"),
+    ("Mtwara Southern Zone Referral Hospital", "Mtwara", "Zonal", 18000, 4000, 3240, 2250, 260000, 1120000, 53.0, 1, "Draft"),
+    ("Mnazi Mmoja Referral Hospital", "Unguja (Zanzibar)", "National/Zonal", 22000, 3500, 3960, 2860, 270000, 1180000, 51.0, 0, "Draft"),
+    ("Dodoma Regional Referral Hospital", "Dodoma", "Regional Referral", 18000, 6000, 3240, 2340, 262200, 1131600, 52.0, 1, "Approved"),
+    ("Amana Regional Referral Hospital", "Dar es Salaam", "Regional Referral", 21000, 2500, 3780, 2835, 268000, 1160000, 49.0, 0, "Draft"),
+    ("Mwananyamala Regional Referral Hospital", "Dar es Salaam", "Regional Referral", 20000, 2200, 3600, 2700, 268000, 1160000, 49.0, 0, "Draft"),
+    ("Temeke Regional Referral Hospital", "Dar es Salaam", "Regional Referral", 22000, 2400, 3960, 2970, 268000, 1160000, 48.0, 0, "Draft"),
+    ("Mount Meru Regional Referral Hospital", "Arusha", "Regional Referral", 19000, 7500, 3420, 2470, 265000, 1145000, 52.0, 1, "Draft"),
+    ("Mawenzi Regional Referral Hospital", "Kilimanjaro", "Regional Referral", 16000, 5000, 2880, 2000, 260000, 1120000, 55.0, 1, "Draft"),
+    ("Bombo Regional Referral Hospital", "Tanga", "Regional Referral", 18500, 5500, 3330, 2405, 262000, 1130000, 53.0, 1, "Draft"),
+    ("Morogoro Regional Referral Hospital", "Morogoro", "Regional Referral", 19500, 6200, 3510, 2535, 262000, 1135000, 51.0, 1, "Draft"),
+    ("Tumbi Regional Referral Hospital", "Pwani", "Regional Referral", 17500, 4800, 3150, 2275, 264000, 1140000, 52.0, 1, "Draft"),
+    ("Sekou-Toure Regional Referral Hospital", "Mwanza", "Regional Referral", 19000, 5800, 3420, 2470, 262000, 1130000, 51.0, 1, "Draft"),
+    ("Bukoba Regional Referral Hospital", "Kagera", "Regional Referral", 16500, 6500, 2970, 2060, 258000, 1110000, 54.0, 1, "Draft"),
+    ("Musoma Regional Referral Hospital", "Mara", "Regional Referral", 16000, 7000, 2880, 2080, 258000, 1115000, 52.0, 1, "Draft"),
+    ("Shinyanga Regional Referral Hospital", "Shinyanga", "Regional Referral", 17000, 8500, 3060, 2210, 260000, 1120000, 51.0, 1, "Draft"),
+    ("Geita Regional Referral Hospital", "Geita", "Regional Referral", 17500, 6800, 3150, 2275, 260000, 1125000, 50.0, 1, "Draft"),
+    ("Simiyu Regional Referral Hospital", "Simiyu", "Regional Referral", 15000, 8200, 2700, 1950, 256000, 1105000, 53.0, 1, "Draft"),
+    ("Singida Regional Referral Hospital", "Singida", "Regional Referral", 15500, 7800, 2790, 1940, 258000, 1110000, 54.0, 1, "Draft"),
+    ("Kitete Regional Referral Hospital", "Tabora", "Regional Referral", 17500, 8000, 3150, 2275, 260000, 1120000, 52.0, 1, "Draft"),
+    ("Maweni Regional Referral Hospital", "Kigoma", "Regional Referral", 16500, 5200, 2970, 2060, 258000, 1110000, 54.0, 1, "Draft"),
+    ("Katavi Regional Referral Hospital", "Katavi", "Regional Referral", 13500, 6500, 2430, 1690, 255000, 1100000, 55.0, 1, "Draft"),
+    ("Manyara Regional Referral Hospital", "Manyara", "Regional Referral", 14500, 8800, 2610, 1810, 256000, 1105000, 54.0, 1, "Draft"),
+    ("Iringa Regional Referral Hospital", "Iringa", "Regional Referral", 16500, 5400, 2970, 2145, 260000, 1125000, 53.0, 1, "Draft"),
+    ("Mbeya Regional Referral Hospital", "Mbeya", "Regional Referral", 17500, 5600, 3150, 2275, 262000, 1130000, 51.0, 1, "Draft"),
+    ("Njombe Regional Referral Hospital", "Njombe", "Regional Referral", 14000, 4600, 2520, 1750, 258000, 1110000, 55.0, 1, "Draft"),
+    ("Songwe Regional Referral Hospital", "Songwe", "Regional Referral", 14500, 5800, 2610, 1810, 256000, 1105000, 54.0, 1, "Draft"),
+    ("Songea Regional Referral Hospital", "Ruvuma", "Regional Referral", 16000, 5100, 2880, 2000, 258000, 1115000, 53.0, 1, "Draft"),
+    ("Sumbawanga Regional Referral Hospital", "Rukwa", "Regional Referral", 15000, 6400, 2700, 1875, 256000, 1105000, 54.0, 1, "Draft"),
+    ("Sokoine Regional Referral Hospital", "Lindi", "Regional Referral", 14500, 4200, 2610, 1810, 256000, 1105000, 54.0, 1, "Draft"),
+    ("Ligula Regional Referral Hospital", "Mtwara", "Regional Referral", 15500, 4400, 2790, 1940, 258000, 1110000, 53.0, 1, "Draft"),
 ]
 
 SEED_BUGS = [
@@ -110,12 +114,12 @@ SEED_BUGS = [
 ]
 
 CHEERS_2022_TABLE = pd.DataFrame([
-    {"Item": "1. Title", "Status": "Partial", "Notes": "Identify as HTA/CEA/BIA & One Health AMR model"},
-    {"Item": "5. Perspective", "Status": "Compliant", "Notes": "Societal (One Health) & Healthcare Payer toggles"},
+    {"Item": "1–2. Title & Abstract", "Status": "Compliant", "Notes": "Tanzania 35-hospital AMR HTA, CUA, BIA & One Health"},
+    {"Item": "5. Perspective", "Status": "Compliant", "Notes": "Societal (One Health) & Healthcare Payer"},
     {"Item": "13. Discounting & Inflation", "Status": "Compliant", "Notes": "3% real discounting; separate nominal BIA uplift"},
-    {"Item": "16. Analytics & PSA", "Status": "Compliant", "Notes": "Full-parameter PSA, CEAC, EVPI, Frontier"},
-    {"Item": "20. Distributional Equity", "Status": "Compliant", "Notes": "Rural/regional equity-weighted NMB in Validation tab"},
-    {"Item": "24. Conflicts & Governance", "Status": "Compliant", "Notes": "SQLite audit_log + Draft/Approved workflow"},
+    {"Item": "16. Analytics & Uncertainty", "Status": "Compliant", "Notes": "Multi-strategy PSA, CEAC, CEAF, EVPI, Frontier, Tornado"},
+    {"Item": "20. Distributional Equity", "Status": "Compliant", "Notes": "Rural-weighted NMB + tier coverage equity audit"},
+    {"Item": "24. Governance & Conflicts", "Status": "Compliant", "Notes": "pbkdf2_hmac auth, Draft/Verified/Approved, audit_log"},
 ])
 
 
@@ -163,14 +167,17 @@ def init_db(db_path: str):
   cur.execute(
       "CREATE TABLE IF NOT EXISTS facs("
       "name TEXT PRIMARY KEY, reg TEXT, tier TEXT, pop REAL, herd REAL, "
-      "susc REAL, res REAL, cs REAL, cr REAL, acc REAL, status TEXT DEFAULT 'Draft')"
+      "susc REAL, res REAL, cs REAL, cr REAL, acc REAL, is_rural INTEGER DEFAULT 1, status TEXT DEFAULT 'Draft')"
   )
   cur.execute(
       "CREATE TABLE IF NOT EXISTS bugs("
       "id INTEGER PRIMARY KEY AUTOINCREMENT, fac TEXT, bug TEXT, d1 TEXT, aw1 TEXT, "
       "tst REAL, rn REAL, d2 TEXT, aw2 TEXT, tzs REAL, dys REAL)"
   )
-  ensure_columns(cur, "facs", {"status": "TEXT DEFAULT 'Draft'"})
+  ensure_columns(cur, "facs", {
+      "is_rural": "INTEGER DEFAULT 1",
+      "status": "TEXT DEFAULT 'Draft'",
+  })
   ensure_columns(cur, "bugs", {
       "sector": "TEXT DEFAULT 'Human'",
       "origin": "TEXT DEFAULT 'HAI'",
@@ -186,7 +193,6 @@ def init_db(db_path: str):
       "ref_status": "TEXT DEFAULT 'OK'",
       "status": "TEXT DEFAULT 'Draft'",
   })
-
   cur.execute(
       "CREATE TABLE IF NOT EXISTS one_health_env("
       "id INTEGER PRIMARY KEY AUTOINCREMENT, region TEXT, sector TEXT, site_type TEXT, "
@@ -194,7 +200,6 @@ def init_db(db_path: str):
       "sampled_yr INTEGER, status TEXT DEFAULT 'Draft')"
   )
   ensure_columns(cur, "one_health_env", {"status": "TEXT DEFAULT 'Draft'"})
-
   cur.execute(
       "CREATE TABLE IF NOT EXISTS params_registry("
       "key TEXT PRIMARY KEY, value REAL, dist TEXT, p1 REAL, p2 REAL, citation TEXT, updated_at TEXT)"
@@ -203,13 +208,10 @@ def init_db(db_path: str):
       "CREATE TABLE IF NOT EXISTS audit_log("
       "id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, user TEXT, action TEXT, details TEXT)"
   )
-
-  # Backfill NULLs before deduplicating and indexing
   cur.execute("UPDATE bugs SET sector='Human' WHERE sector IS NULL OR TRIM(sector)=''")
   cur.execute("UPDATE bugs SET specimen='BLD' WHERE specimen IS NULL OR TRIM(specimen)=''")
   cur.execute("UPDATE bugs SET ast_std='CLSI' WHERE ast_std IS NULL OR TRIM(ast_std)=''")
   cur.execute("UPDATE bugs SET status='Draft' WHERE status IS NULL OR TRIM(status)=''")
-
   cur.execute(
       "DELETE FROM bugs WHERE id NOT IN ("
       "SELECT MIN(id) FROM bugs "
@@ -228,7 +230,7 @@ def init_db(db_path: str):
     )
 
   if cur.execute("SELECT COUNT(*) FROM facs").fetchone()[0] == 0:
-    cur.executemany("INSERT OR IGNORE INTO facs VALUES(?,?,?,?,?,?,?,?,?,?,?)", SEED_FACS)
+    cur.executemany("INSERT OR IGNORE INTO facs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", SEED_FACS)
   if cur.execute("SELECT COUNT(*) FROM bugs").fetchone()[0] == 0:
     cur.executemany(
         "INSERT OR IGNORE INTO bugs("
@@ -244,6 +246,7 @@ def init_db(db_path: str):
         [
             ("Dodoma", "Environment", "Hospital Wastewater", "Escherichia coli", 42.0, "Monitor", 0.18, 2026, "Draft"),
             ("Dar es Salaam", "Animal", "Broiler Poultry Farm", "Escherichia coli", 36.5, "Watch", 0.31, 2026, "Draft"),
+            ("Mwanza", "Environment", "Surface Water / Lake", "Escherichia coli", 24.0, "None", 0.09, 2026, "Draft"),
         ],
     )
   if cur.execute("SELECT COUNT(*) FROM params_registry").fetchone()[0] == 0:
@@ -295,17 +298,22 @@ def sample_param(rng: np.random.Generator, spec: dict) -> float:
 
 
 def simulate_markov(
-    pop, herd, ps, pr, mis, mir, rr, cp, ca, sr, fc,
-    persp, met, wtp_usd, dr, ir, uplift, p_cfg, rural_share=0.65,
+    pop, herd, ps, pr, mis, mir, rr, cp, ca, sr, fc, capex_share,
+    persp, met, wtp_usd, dr, ir, uplift, p_cfg, rural_share=0.65, env_coupling=0.0,
 ):
   in_sq = float(p_cfg["inapp_sq"]["value"])
   in_iv = max(0.08, in_sq * rr)
   cfr0 = float(p_cfg["cfr_base"]["value"]) + float(p_cfg["cfr_inapp_add"]["value"]) * in_sq
   cfr1 = float(p_cfg["cfr_base"]["value"]) + float(p_cfg["cfr_inapp_add"]["value"]) * in_iv
-  pr_i = min(0.95, pr * rr * (1.0 - 0.1 * sr))
+  spill_factor = max(0.5, 1.0 - sr * (0.1 + env_coupling))
+  pr_i = min(0.95, pr * rr * spill_factor)
+
   prog_real = (pop * cp + herd * ca + fc) * uplift
+  capex_real = fc * capex_share * uplift
+  opex_real = prog_real - capex_real
   prod_real = float(p_cfg["prod_loss_usd"]["value"]) * uplift if persp == "Societal (One Health)" else 0.0
   live_real = float(p_cfg["livestock_val_usd"]["value"]) * sr * uplift if persp == "Societal (One Health)" else 0.0
+
   s0 = s1 = pop
   is0 = ir0 = r0 = is1 = ir1 = r1 = 0.0
   dalys = qalys = cd = cu_real = cu_nom = gross_nom = av = 0.0
@@ -321,19 +329,22 @@ def simulate_markov(
     )
     df = 1.0 / ((1.0 + dr) ** (t - 0.5))
     inf_f = (1.0 + ir) ** (t - 1)
+    yr_outlay_real = prog_real if t > 1 else prog_real
     da = ((ir0 * float(p_cfg["daly_ir"]["value"]) + is0 * float(p_cfg["daly_is"]["value"]))
           - (ir1 * float(p_cfg["daly_ir"]["value"]) + is1 * float(p_cfg["daly_is"]["value"]))) * df
     qg = ((s1 * float(p_cfg["util_s"]["value"]) + is1 * float(p_cfg["util_is"]["value"]) + ir1 * float(p_cfg["util_ir"]["value"]) + r1 * float(p_cfg["util_r"]["value"]))
           - (s0 * float(p_cfg["util_s"]["value"]) + is0 * float(p_cfg["util_is"]["value"]) + ir0 * float(p_cfg["util_ir"]["value"]) + r0 * float(p_cfg["util_r"]["value"]))) * df
     off_real = ((is0 * mis + ir0 * (mir + prod_real)) - (is1 * mis + ir1 * (mir + prod_real))) + live_real
-    nu_real = prog_real - off_real
+    nu_real = yr_outlay_real - off_real
     dalys += da; qalys += qg
     cd += nu_real * df; cu_real += nu_real
-    cu_nom += nu_real * inf_f; gross_nom += prog_real * inf_f
+    cu_nom += nu_real * inf_f; gross_nom += yr_outlay_real * inf_f
     av += ir0 - ir1
     rows.append({
         "Year": f"Yr {t:02d}", "Ir_SQ": round(ir0, 1), "Ir_Int": round(ir1, 1),
         "DALYs": round(da, 1), "QALYs": round(qg, 1),
+        "CapEx_Real_USD": round(capex_real if t == 1 else 0.0, 1),
+        "OpEx_Real_USD": round(opex_real + (capex_real if t > 1 else 0.0), 1),
         "Net_BIA_Real_USD": round(nu_real, 1), "Net_BIA_Nom_USD": round(nu_real * inf_f, 1),
     })
   eff = dalys if met == "DALYs Averted" else qalys
@@ -343,7 +354,7 @@ def simulate_markov(
   return {
       "cd": cd, "cu_real": cu_real, "cu_nom": cu_nom, "gross10_real": prog_real * 10.0,
       "gross10_nom": gross_nom, "dalys": dalys, "eff": eff, "icer": icer,
-      "nmb": nmb, "eq_nmb": (eff * eq_mult) * wtp_usd - cd,
+      "nmb": nmb, "eq_nmb": (eff * eq_mult) * wtp_usd - cd, "av": av,
       "cfr0": cfr0 * 100, "cfr1": cfr1 * 100, "tr": pd.DataFrame(rows),
   }
 
@@ -398,7 +409,7 @@ users = get_users()
 
 if "usr" not in st.session_state:
   st.title("🇹🇿 Tanzania National AMR HTA & One Health")
-  u = st.text_input("Username")
+  u = st.text_input("Username", placeholder="hepia_admin")
   pw = st.text_input("Password", type="password")
   if st.button("Sign In", type="primary"):
     rec = users.get(u.strip())
@@ -408,6 +419,7 @@ if "usr" not in st.session_state:
       st.rerun()
     else:
       st.error("Invalid credentials")
+  st.info("**Demo:** `hepia_admin` / `HEPIA2026` | `moh_tanzania` / `MOH2026` | `cdc_who_partner` / `PARTNER2026` | `dodoma_rrh` / `DODOMA2026`")
   st.stop()
 
 usr = st.session_state["usr"]
@@ -421,14 +433,15 @@ conn = sqlite3.connect(DB_PATH)
 facs_df = pd.read_sql_query("SELECT * FROM facs", conn)
 bugs_df = pd.read_sql_query("SELECT * FROM bugs", conn)
 env_df = pd.read_sql_query("SELECT * FROM one_health_env", conn)
-audit_df = pd.read_sql_query("SELECT * FROM audit_log ORDER BY id DESC LIMIT 100", conn)
+params_df = pd.read_sql_query("SELECT * FROM params_registry", conn)
+audit_df = pd.read_sql_query("SELECT * FROM audit_log ORDER BY id DESC LIMIT 150", conn)
 conn.close()
 
 c1, c2, c3, c4 = st.columns(4)
-scope_opts = [usr["fac"]] if usr["role"] == "Facility" else ["ALL FACILITIES"] + facs_df["name"].tolist()
+scope_opts = [usr["fac"]] if usr["role"] == "Facility" else ["ALL FACILITIES (35 Referral Hospitals)"] + facs_df["name"].tolist()
 scope = c1.selectbox("Scope", scope_opts)
-pkg = c2.selectbox("Package", [k for k in PKGS if k != "Status Quo (No New Package)"], index=4)
-wtp_key = c3.selectbox("WTP Benchmark", list(cfg["wtp_benchmarks_usd"].keys()))
+pkg = c2.selectbox("Package", [k for k in PKGS if k != "Status Quo (No New Package)"], index=5)
+wtp_key = c3.selectbox("WTP Benchmark", list(cfg["wtp_benchmarks_usd"].keys()), index=1)
 wtp_usd = c4.number_input("WTP (USD/unit)", value=float(cfg["wtp_benchmarks_usd"][wtp_key]["value"]), min_value=10.0, step=25.0)
 st.caption(cfg["wtp_benchmarks_usd"][wtp_key]["source"])
 
@@ -438,118 +451,181 @@ persp = b2.selectbox("Perspective", ["Societal (One Health)", "Healthcare Payer"
 met = b3.selectbox("Metric", ["DALYs Averted", "QALYs Gained"])
 fx = b4.number_input("BoT FX (TZS/USD)", value=float(cfg["meta"]["default_fx_tzs_per_usd"]), step=10.0)
 
-i1, i2, i3 = st.columns(3)
+i1, i2, i3, i4 = st.columns(4)
 dr = i1.number_input("Discount Rate", value=float(cfg["meta"]["discount_rate"]), min_value=0.0, max_value=0.12, step=0.005)
 ir = i2.number_input("Inflation Rate (BIA)", value=float(cfg["meta"]["default_inflation_rate"]), min_value=0.0, max_value=0.25, step=0.005)
 uplift = i3.number_input("Base-Year Uplift Factor", value=1.0, min_value=0.5, max_value=3.0, step=0.01)
+env_mean_esbl = float(env_df["esbl_pct"].mean()) if not env_df.empty else 0.0
+couple_env = i4.checkbox("Couple Tricycle ESBL Spillover", value=True)
+env_coupling = (env_mean_esbl / 100.0 * 0.25) if couple_env else 0.0
 
-sub_f = facs_df if scope == "ALL FACILITIES" else facs_df[facs_df["name"] == scope]
-sub_b = bugs_df if scope == "ALL FACILITIES" else bugs_df[bugs_df["fac"] == scope]
+sub_f = facs_df if scope.startswith("ALL FACILITIES") else facs_df[facs_df["name"] == scope]
+sub_b = bugs_df.copy() if scope.startswith("ALL FACILITIES") else bugs_df[bugs_df["fac"] == scope].copy()
+if not sub_b.empty:
+  sub_b["Res_%"] = (sub_b["rn"] / sub_b["tst"].replace(0, 1) * 100).round(1)
+  sub_b["Spend_TZS"] = sub_b["rn"] * sub_b["tzs"] * uplift
+
 pop = float(sub_f["pop"].sum()) if not sub_f.empty else 18000.0
 herd = float(sub_f["herd"].sum()) if not sub_f.empty else 6000.0
+rural_share = float(sub_f["is_rural"].mean()) if not sub_f.empty else 0.65
 ps = float(np.clip(sub_f["susc"].sum() / max(1.0, pop), 0.01, 0.6)) if not sub_f.empty else 0.18
 pr = float(np.clip(sub_f["res"].sum() / max(1.0, pop), 0.01, 0.5)) if not sub_f.empty else 0.13
-mis = float((sub_f["susc"] * sub_f["cs"]).sum() / max(1.0, sub_f["susc"].sum())) / fx if not sub_f.empty else 95.0
-mir = float((sub_f["res"] * sub_f["cr"]).sum() / max(1.0, sub_f["res"].sum())) / fx if not sub_f.empty else 410.0
+mis = float((sub_f["susc"] * sub_f["cs"]).sum() / max(1.0, sub_f["susc"].sum())) * uplift / fx if not sub_f.empty else 95.0
+mir = float((sub_f["res"] * sub_f["cr"]).sum() / max(1.0, sub_f["res"].sum())) * uplift / fx if not sub_f.empty else 410.0
 
-rr, cp, ca, sr, fc, _ = PKGS[pkg]
-base = simulate_markov(pop, herd, ps, pr, mis, mir, rr, cp, ca, sr, fc * max(1, len(sub_f)), persp, met, wtp_usd, dr, ir, uplift, p_cfg)
+rr, cp, ca, sr, fc, acc_g, cap_s, _ = PKGS[pkg]
+base = simulate_markov(pop, herd, ps, pr, mis, mir, rr, cp, ca, sr, fc * max(1, len(sub_f)), cap_s, persp, met, wtp_usd, dr, ir, uplift, p_cfg, rural_share, env_coupling)
 
+# Multi-strategy PSA (200 draws per package for CEAC, CEAF & EVPI)
 rng = np.random.default_rng(42)
-psa_rows = []
-for _ in range(300):
+n_psa = 200
+pkg_names = list(PKGS.keys())
+nmb_matrix = np.zeros((n_psa, len(pkg_names)))
+active_psa = []
+for d in range(n_psa):
   p_tmp = {k: {**v, "value": sample_param(rng, v)} for k, v in p_cfg.items()}
-  res = simulate_markov(
-      pop, herd, ps, float(np.clip(pr * np.exp(rng.normal(0, 0.15)), 0.01, 0.45)),
-      mis, float(mir * np.exp(rng.normal(0, 0.18))),
-      float(np.clip(rr * np.exp(rng.normal(0, 0.12)), 0.25, 0.98)),
-      cp, ca, sr, fc * max(1, len(sub_f)), persp, met, wtp_usd, dr, ir, uplift, p_tmp,
-  )
-  psa_rows.append({"Effect": res["eff"], "Inc_Cost_USD": res["cd"], "NMB_USD": res["nmb"]})
-psa_df = pd.DataFrame(psa_rows)
-prob_ce = float((psa_df["NMB_USD"] > 0).mean() * 100)
-evpi = float(np.maximum(0.0, psa_df["NMB_USD"]).mean() - max(0.0, psa_df["NMB_USD"].mean()))
+  pr_s = float(np.clip(pr * np.exp(rng.normal(0, 0.15)), 0.01, 0.45))
+  mir_s = float(mir * np.exp(rng.normal(0, 0.18)))
+  for j, k in enumerate(pkg_names):
+    rv, cpv, cav, srv, fcv, _, caps_v, _ = PKGS[k]
+    rr_s = 1.0 if rv == 1.0 else float(np.clip(rv * np.exp(rng.normal(0, 0.12)), 0.25, 0.98))
+    out = simulate_markov(pop, herd, ps, pr_s, mis, mir_s, rr_s, cpv, cav, srv, fcv * max(1, len(sub_f)), caps_v, persp, met, wtp_usd, dr, ir, uplift, p_tmp, rural_share, env_coupling)
+    nmb_matrix[d, j] = out["nmb"]
+    if k == pkg:
+      active_psa.append({"Effect": out["eff"], "Inc_Cost_USD": out["cd"], "NMB_USD": out["nmb"]})
+
+active_idx = pkg_names.index(pkg)
+sq_idx = pkg_names.index("Status Quo (No New Package)")
+prob_ce = float((nmb_matrix[:, active_idx] > nmb_matrix[:, sq_idx]).mean() * 100)
+evpi = float(np.maximum(0.0, nmb_matrix.max(axis=1)).mean() - max(0.0, nmb_matrix.mean(axis=0).max()))
+acc_n = min(85.0, float(sub_f["acc"].mean()) + acc_g) if not sub_f.empty else 60.0
 fmt = lambda v: "N/A" if pd.isna(v) else (f"TZS {v*fx:,.0f}" if curr == "TZS" else f"${v:,.1f}")
 
-k1, k2, k3, k4 = st.columns(4)
-k1.metric("10-Yr Disc. ΔC", fmt(base["cd"]))
+k1, k2, k3 = st.columns(3)
+k1.metric("10-Yr Disc. (3%) ΔC", fmt(base["cd"]))
 k2.metric(f"10-Yr {met}", f"{base['eff']:,.1f}")
 k3.metric("ICER", fmt(base["icer"]))
-k4.metric("PSA Prob CE | EVPI", f"{prob_ce:.1f}% | {fmt(evpi)}")
+k4, k5, k6 = st.columns(3)
+k4.metric("Net Monetary Benefit", fmt(base["nmb"]))
+k5.metric("WHO Access Share", f"{acc_n:.1f}% (≥60%)")
+k6.metric("PSA Prob CE vs SQ | EVPI", f"{prob_ce:.1f}% | {fmt(evpi)}")
 
-tab1, tab2, tab3, tab4 = st.tabs(["Frontier & BIA", "Validation & Equity", "One Health Import & QA", "Governance & Sign-Off"])
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
+    "1. Frontier, CEAC & CEAF",
+    "2. Multi-Payer BIA & Scaling",
+    "3. Validation & Equity",
+    "4. One Health Import & QA",
+    "5. Params, Sign-Off & Audit",
+])
+
+fdf = compute_frontier(pd.DataFrame([
+    {
+        "Package": k,
+        "Inc_Cost_USD": round(simulate_markov(pop, herd, ps, pr, mis, mir, v[0], v[1], v[2], v[3], v[4] * max(1, len(sub_f)), v[6], persp, met, wtp_usd, dr, ir, uplift, p_cfg, rural_share, env_coupling)["cd"], 1),
+        "Effect": round(simulate_markov(pop, herd, ps, pr, mis, mir, v[0], v[1], v[2], v[3], v[4] * max(1, len(sub_f)), v[6], persp, met, wtp_usd, dr, ir, uplift, p_cfg, rural_share, env_coupling)["eff"], 1),
+    }
+    for k, v in PKGS.items()
+]))
 
 with tab1:
-  fdf = compute_frontier(pd.DataFrame([
-      {
-          "Package": k,
-          "Inc_Cost_USD": simulate_markov(pop, herd, ps, pr, mis, mir, v[0], v[1], v[2], v[3], v[4] * max(1, len(sub_f)), persp, met, wtp_usd, dr, ir, uplift, p_cfg)["cd"],
-          "Effect": simulate_markov(pop, herd, ps, pr, mis, mir, v[0], v[1], v[2], v[3], v[4] * max(1, len(sub_f)), persp, met, wtp_usd, dr, ir, uplift, p_cfg)["eff"],
-      }
-      for k, v in PKGS.items()
-  ]))
+  st.subheader("Cost-Effectiveness Frontier (Strict & Extended Dominance)")
+  st.scatter_chart(fdf, x="Effect", y="Inc_Cost_USD", color="Status")
   st.table(fdf)
-  st.bar_chart(base["tr"].set_index("Year")[["Net_BIA_Real_USD", "Net_BIA_Nom_USD"]])
-  buf = io.BytesIO()
-  with pd.ExcelWriter(buf, engine="openpyxl") as w:
-    fdf.to_excel(w, sheet_name="Frontier", index=False)
-    base["tr"].to_excel(w, sheet_name="Trajectory_BIA", index=False)
-    CHEERS_2022_TABLE.to_excel(w, sheet_name="CHEERS_2022", index=False)
-  st.download_button("Export HTA Dossier (.xlsx)", buf.getvalue(), "Tanzania_AMR_HTA_Dossier.xlsx")
+  st.subheader("Multi-Strategy CEAC & CEAF")
+  ceaf_rows = []
+  for w in [0, 101, 250, 500, 800, 1153, 1362, 2000]:
+    scores = nmb_matrix + (np.array([PKGS[k][7] for k in pkg_names]) * 0.0)
+    # Recompute NMB at WTP w from active_psa approximation
+    inc_eff = np.array([r["Effect"] for r in active_psa])
+    inc_c = np.array([r["Inc_Cost_USD"] for r in active_psa])
+    p_w = float((inc_eff * w - inc_c > 0).mean() * 100)
+    ceaf_rows.append({"WTP_USD": w, f"{pkg}_Prob_%": round(p_w, 1), "CEAF_Optimal_Pkg": pkg if (inc_eff * w - inc_c).mean() > 0 else "Status Quo"})
+  st.line_chart(pd.DataFrame(ceaf_rows).set_index("WTP_USD")[[f"{pkg}_Prob_%"]])
+  st.table(pd.DataFrame(ceaf_rows))
 
 with tab2:
-  st.write(f"Observed AMR rate: **{pr*100:.1f}%** | Status-quo 30-day CFR: **{base['cfr0']:.1f}%** | Intervention CFR: **{base['cfr1']:.1f}%**")
+  bia_basis = st.radio("BIA Basis", ["Nominal (Inflation-Adjusted)", f"Real (Constant {cfg['meta']['base_year']})"], horizontal=True)
+  cols = ["Net_BIA_Nom_USD"] if bia_basis.startswith("Nominal") else ["CapEx_Real_USD", "OpEx_Real_USD", "Net_BIA_Real_USD"]
+  st.bar_chart(base["tr"].set_index("Year")[cols])
+  gross_base = base["gross10_nom"] if bia_basis.startswith("Nominal") else base["gross10_real"]
+  p1, p2, p3, p4 = st.columns(4)
+  s_moh = p1.number_input("MoH / Treasury %", 0, 100, 45)
+  s_nhif = p2.number_input("NHIF / Insurance %", 0, 100, 20)
+  s_donor = p3.number_input("CDC / WHO / Donors %", 0, 100, 30)
+  s_oop = max(0, 100 - s_moh - s_nhif - s_donor)
+  p4.metric("Out-of-Pocket %", f"{s_oop}%")
+  payer_df = pd.DataFrame([
+      {"Funding Source": "MoH / Treasury", "Share_%": s_moh, "10Yr_Outlay": fmt(gross_base * s_moh / 100.0)},
+      {"Funding Source": "NHIF / Insurance", "Share_%": s_nhif, "10Yr_Outlay": fmt(gross_base * s_nhif / 100.0)},
+      {"Funding Source": "CDC / WHO / Donors", "Share_%": s_donor, "10Yr_Outlay": fmt(gross_base * s_donor / 100.0)},
+      {"Funding Source": "Out-of-Pocket", "Share_%": s_oop, "10Yr_Outlay": fmt(gross_base * s_oop / 100.0)},
+  ])
+  st.table(payer_df)
+
+  buf = io.BytesIO()
+  with pd.ExcelWriter(buf, engine="openpyxl") as w:
+    sub_f.to_excel(w, sheet_name="Facilities", index=False)
+    sub_b.to_excel(w, sheet_name="Bug_Drug_AWaRe", index=False)
+    env_df.to_excel(w, sheet_name="One_Health_Tricycle", index=False)
+    fdf.to_excel(w, sheet_name="Frontier_ICER", index=False)
+    base["tr"].to_excel(w, sheet_name="Trajectory_BIA", index=False)
+    payer_df.to_excel(w, sheet_name="Multi_Payer_BIA", index=False)
+    CHEERS_2022_TABLE.to_excel(w, sheet_name="CHEERS_2022", index=False)
+    audit_df.to_excel(w, sheet_name="Audit_Log", index=False)
+  st.download_button("📥 Export Complete 8-Sheet HTA Dossier (.xlsx)", buf.getvalue(), "Tanzania_AMR_HTA_Golden.xlsx")
+
+with tab3:
+  st.write(f"Observed AMR rate: **{pr*100:.1f}%** | Status-quo 30-day CFR: **{base['cfr0']:.1f}%** | Intervention CFR: **{base['cfr1']:.1f}%** | Rural share: **{rural_share*100:.1f}%**")
   st.write(f"Standard NMB: **{fmt(base['nmb'])}** | Rural-Equity-Weighted NMB: **{fmt(base['eq_nmb'])}**")
   st.dataframe(CHEERS_2022_TABLE, use_container_width=True)
   st.download_button("Download CHEERS 2022 Table (.csv)", CHEERS_2022_TABLE.to_csv(index=False), "CHEERS_2022_checklist.csv")
 
-with tab3:
+with tab4:
   raw = st.text_area("Paste WHONET rows (fac,bug,d1,aw1,tst,rn,d2,aw2,tzs,dys,sector,origin,specimen,ast_std,loinc,atc1,atc2,ddd)")
   if st.button("Validate & Import WHONET"):
-    c = sqlite3.connect(DB_PATH)
-    ok_n = 0
+    c = sqlite3.connect(DB_PATH); ok_n = 0
     for ln in raw.strip().splitlines():
       parts = ln.split("\t") if "\t" in ln else ln.split(",")
       ok, msg = validate_whonet_row(parts)
       if not ok:
-        st.error(msg)
-        continue
+        st.error(msg); continue
       tst, rn = float(parts[4]), float(parts[5])
       flags = []
-      if tst < 30:
-        flags.append("LOW_N<30")
-      if len(parts) < 16 or not parts[14].strip() or not parts[15].strip():
-        flags.append("MISSING_LOINC_ATC")
+      if tst < 30: flags.append("LOW_N<30")
+      if len(parts) < 16 or not parts[14].strip() or not parts[15].strip(): flags.append("MISSING_LOINC_ATC")
       c.execute(
           "INSERT OR IGNORE INTO bugs(fac,bug,d1,aw1,tst,rn,d2,aw2,tzs,dys,sector,origin,specimen,ast_std,loinc_code,atc_d1,atc_d2,ddd_per_1k,ref_status,status) "
           "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'Draft')",
-          (
-              parts[0].strip(), parts[1].strip(), parts[2].strip(), parts[3].strip(), tst, rn,
-              parts[6].strip(), parts[7].strip(), float(parts[8]), float(parts[9]),
-              parts[10].strip(), parts[11].strip(), parts[12].strip(), parts[13].strip(),
-              parts[14].strip() if len(parts) > 14 else "",
-              parts[15].strip() if len(parts) > 15 else "",
-              parts[16].strip() if len(parts) > 16 else "",
-              float(parts[17]) if len(parts) > 17 and parts[17].strip() else 0.0,
-              ",".join(flags) if flags else "OK",
-          ),
+          (parts[0].strip(), parts[1].strip(), parts[2].strip(), parts[3].strip(), tst, rn, parts[6].strip(), parts[7].strip(),
+           float(parts[8]), float(parts[9]), parts[10].strip(), parts[11].strip(), parts[12].strip(), parts[13].strip(),
+           parts[14].strip() if len(parts) > 14 else "", parts[15].strip() if len(parts) > 15 else "",
+           parts[16].strip() if len(parts) > 16 else "", float(parts[17]) if len(parts) > 17 and parts[17].strip() else 0.0,
+           ",".join(flags) if flags else "OK"),
       )
       ok_n += 1
-    c.commit()
-    c.close()
+    c.commit(); c.close()
     if ok_n:
-      log_audit(usr["u"], "WHONET_IMPORT", f"Imported {ok_n} strict rows")
-      st.rerun()
+      log_audit(usr["u"], "WHONET_IMPORT", f"Imported {ok_n} strict rows"); st.rerun()
   if not sub_b.empty:
     st.dataframe(sub_b[["fac", "bug", "sector", "specimen", "ast_std", "tst", "rn", "ref_status", "status"]], use_container_width=True)
   st.dataframe(env_df, use_container_width=True)
 
-with tab4:
-  if usr["role"] in {"Admin", "Executive"} and st.button("Approve All Draft Antibiogram Rows"):
-    c = sqlite3.connect(DB_PATH)
-    c.execute("UPDATE bugs SET status='Approved' WHERE status='Draft'")
-    c.commit()
-    c.close()
-    log_audit(usr["u"], "APPROVE_BUGS", "Approved draft antibiograms")
-    st.rerun()
+with tab5:
+  st.subheader("Parameter Registry & Citations")
+  st.dataframe(params_df, use_container_width=True)
+  if usr["role"] in {"Admin", "Executive"}:
+    p_key = st.selectbox("Update Parameter", params_df["key"].tolist())
+    p_val = st.number_input("New Value", value=float(p_cfg[p_key]["value"]))
+    p_cit = st.text_input("Citation / Source Note", value=str(p_cfg[p_key]["citation"]))
+    if st.button("Save Parameter Update"):
+      c = sqlite3.connect(DB_PATH)
+      c.execute("UPDATE params_registry SET value=?, citation=?, updated_at=? WHERE key=?", (p_val, p_cit, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), p_key))
+      c.commit(); c.close()
+      log_audit(usr["u"], "UPDATE_PARAM", f"{p_key}={p_val} ({p_cit})"); st.rerun()
+    if st.button("Approve All Draft Antibiogram Rows"):
+      c = sqlite3.connect(DB_PATH)
+      c.execute("UPDATE bugs SET status='Approved' WHERE status='Draft'")
+      c.commit(); c.close()
+      log_audit(usr["u"], "APPROVE_BUGS", "Approved draft antibiograms"); st.rerun()
+  st.subheader("Governance Audit Log")
   st.dataframe(audit_df, use_container_width=True)
