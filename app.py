@@ -172,7 +172,17 @@ if sec == "1. Bug-Drug & Facilities":
         if len(p) >= 10: c.execute("INSERT OR REPLACE INTO facs VALUES(?,?,?,?,?,?,?,?,?,?)", (p[0].strip(), p[1].strip(), p[2].strip(), float(p[3]), float(p[4]), float(p[5]), float(p[6]), float(p[7]), float(p[8]), float(p[9]))); n += 1
       c.commit(); c.close()
       if n > 0: st.success(f"Saved {n} facilities!"); st.rerun()
-      b_txt = st.text_area("Paste WHONET Antibiogram Rows (Facility, Pathogen, Drug1, AWaRe1, Tested, Res_N, Drug2, AWaRe2, Extra_TZS, Extra_Days)")
+              b_txt = st.text_area("Paste WHONET Antibiogram Rows (Facility, Pathogen, Drug1, AWaRe1, Tested, Res_N, Drug2, AWaRe2, Extra_TZS, Extra_Days)")
+    if st.button("💾 Save Antibiograms"):
+      c = sqlite3.connect(DB); nb = 0
+      for ln in b_txt.strip().splitlines():
+        p = ln.split("\t") if "\t" in ln else ln.split(",")
+        if len(p) >= 10:
+          c.execute("INSERT INTO bugs(fac,bug,d1,aw1,tst,rn,d2,aw2,tzs,dys) VALUES(?,?,?,?,?,?,?,?,?,?)", (p[0].strip(), p[1].strip(), p[2].strip(), p[3].strip(), float(p[4]), float(p[5]), p[6].strip(), p[7].strip(), float(p[8]), float(p[9])))
+          nb += 1
+      c.commit(); c.close()
+      if nb > 0: st.success(f"Saved {nb} antibiogram rows!"); st.rerun()
+
     if st.button("💾 Save Antibiograms"):
       c = sqlite3.connect(DB); nb = 0
       for ln in b_txt.strip().splitlines():
