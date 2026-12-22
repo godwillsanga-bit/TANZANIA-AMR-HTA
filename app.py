@@ -179,6 +179,11 @@ def verify_password(password: str, stored: str) -> bool:
   if not stored or "$" not in stored:
     return False
   salt_hex, dk_hex = stored.split("$", 1)
+  try:
+    bytes.fromhex(salt_hex)
+    bytes.fromhex(dk_hex)
+  except ValueError:
+    return False
   candidate = hash_password(password, salt_hex).split("$", 1)[1]
   return secrets.compare_digest(candidate, dk_hex)
 
@@ -188,6 +193,21 @@ def ensure_columns(cur: sqlite3.Cursor, table: str, cols_ddl: dict[str, str]):
   for col, ddl in cols_ddl.items():
     if col not in existing:
       cur.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
+
+
+def seed_starter_auth_users(cur: sqlite3.Cursor, overwrite: bool = False):
+  now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+  for u, pw, name, org, role, fac in STARTER_ACCOUNTS:
+    if overwrite:
+      cur.execute(
+          "INSERT OR REPLACE INTO auth_users(username,hash,name,org,role,fac,updated_at) VALUES(?,?,?,?,?,?,?)",
+          (u, hash_password(pw), name, org, role, fac, now),
+      )
+    else:
+      cur.execute(
+          "INSERT OR IGNORE INTO auth_users(username,hash,name,org,role,fac,updated_at) VALUES(?,?,?,?,?,?,?)",
+          (u, hash_password(pw), name, org, role, fac, now),
+      )
 
 
 def init_db(db_path: str):
@@ -279,12 +299,7 @@ def init_db(db_path: str):
     ]
     cur.executemany("INSERT OR IGNORE INTO params_registry VALUES(?,?,?,?,?,?,?)", rows)
   if cur.execute("SELECT COUNT(*) FROM auth_users").fetchone()[0] == 0:
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    for u, pw, name, org, role, fac in STARTER_ACCOUNTS:
-      cur.execute(
-          "INSERT OR IGNORE INTO auth_users(username,hash,name,org,role,fac,updated_at) VALUES(?,?,?,?,?,?,?)",
-          (u, hash_password(pw), name, org, role, fac, now),
-      )
+    seed_starter_auth_users(cur, overwrite=False)
   conn.commit()
   conn.close()
 
@@ -302,10 +317,16 @@ def log_audit(user: str, action: str, details: str):
 def get_users() -> tuple[dict, str]:
   users = {}
   source = "sqlite_starter_hashed"
-  if "auth_users" in st.secrets:
-    for k, v in st.secrets["auth_users"].items():
-      users[k] = dict(v)
-    source = "secrets"
+  try:
+    if "auth_users" in st.secrets:
+      for k, v in st.secrets["auth_users"].items():
+        rec = dict(v)
+        if rec.get("hash"):
+          users[k] = rec
+      if users:
+        source = "secrets"
+  except Exception:
+    pass
 
   conn = get_conn(DB_PATH)
   rows = conn.execute("SELECT username, hash, name, org, role, fac FROM auth_users").fetchall()
@@ -527,13 +548,15 @@ if "usr" not in st.session_state:
   u = st.text_input("Username", placeholder="hepia_admin")
   pw = st.text_input("Password", type="password")
   if st.button("Sign In", type="primary"):
-    rec = users.get(u.strip())
-    if rec and verify_password(pw, rec["hash"]):
-      st.session_state["usr"] = {"u": u.strip(), **rec}
-      log_audit(u.strip(), "LOGIN", f"Authenticated session ({auth_source})")
+    key = u.strip()
+    rec = users.get(key)
+    if rec and verify_password(pw, rec.get("hash", "")):
+      st.session_state["usr"] = {"u": key, **rec}
+      log_audit(key, "LOGIN", f"Authenticated session ({auth_source})")
       st.rerun()
     else:
-      st.error("Invalid credentials")
+      hint = " (username not found in active auth map)" if key not in users else " (password hash mismatch)"
+      st.error(f"Invalid credentials{hint}")
   st.stop()
 
 usr = st.session_state["usr"]
@@ -779,7 +802,7 @@ with tab5:
   if st.button("Change My Password"):
     live_users, _ = get_users()
     rec = live_users.get(usr["u"])
-    if not rec or not verify_password(cur_pw, rec["hash"]):
+    if not rec or not verify_password(cur_pw, rec.get("hash", "")):
       st.error("Current password is incorrect.")
     elif len(new_pw) < 8 or new_pw != new_pw2:
       st.error("New passwords must match and be at least 8 characters.")
@@ -796,6 +819,13 @@ with tab5:
     if st.button("Reset User Password") and len(reset_pw) >= 8:
       update_user_password(target_u, reset_pw, usr["u"], "ADMIN_PASSWORD_RESET")
       st.success(f"Password rotated for {target_u}.")
+      st.rerun()
+    if st.button("Re-Seed Starter Accounts (Overwrite SQLite Hashes)"):
+      c = get_conn(DB_PATH)
+      seed_starter_auth_users(c.cursor(), overwrite=True)
+      c.commit(); c.close()
+      log_audit(usr["u"], "RESEED_AUTH_USERS", "Re-seeded starter accounts with fresh salted hashes")
+      st.success("Starter accounts re-seeded.")
       st.rerun()
 
   st.subheader("Model Parameters Registry")
