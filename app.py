@@ -754,7 +754,19 @@ def compute_mcda_cba(base_out: dict, sr: float, acc_g: float, ast_cov: float, ru
         ("Human Health Gain (DALYs/QALYs)", 0.35, min(100.0, max(10.0, base_out["eff"] / 15.0))),
         ("Budget Affordability & Net Savings", 0.25, float(np.clip(65.0 - (base_out["cd"] / 25000.0), 15.0, 98.0))),
         ("Livestock Productivity & Food Trade", 0.15, float(np.clip(30.0 + sr * 90.0, 20.0, 98.0))),
-@st.cache_data(show_spinner=False)
+        ("Environmental & Water Protection", 0.15, float(np.clip(25.0 + sr * 85.0 + ast_cov * 15.0, 20.0, 98.0))),
+        ("Rural & Regional Health Equity", 0.10, float(np.clip(40.0 + rural_share * 45.0 + acc_g * 0.6, 25.0, 98.0))),
+    ]
+    rows = []
+    for name, w, score in criteria:
+        rows.append({
+            "MCC Decision Criterion": name,
+            "Weight_%": round(w * 100, 1),
+            "Package_Score_0_100": round(score, 1),
+            "Weighted_Points": round(w * score, 2),
+        })
+    return pd.DataFrame(rows)
+
 def cached_frontier_and_psa(
     fp: str,
     pop: float,
