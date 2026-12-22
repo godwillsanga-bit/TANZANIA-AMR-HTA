@@ -17,13 +17,22 @@ st.set_page_config(
 )
 
 DB_PATH = os.environ.get("AMR_DB_PATH", "tanzania_35_hospitals.db")
-ALLOW_DEMO_AUTH = os.environ.get("ALLOW_DEMO_AUTH", "").strip().lower() in {"1", "true", "yes"}
 NAP_AMR_ENVELOPE_TZS = 61_541_380_950.0  # Tanzania NAP-AMR 2023–2028 costed envelope
 DATA_VINTAGE_NOTE = (
     "Anchors: USD/TZS ~2,791.95 (Dec 22, 2026) | "
     "WB GDP/cap ~$1,319 (2025) | "
     "NAP-AMR 2023–2028 ref TZS 61.54B."
 )
+
+# Starter role/facility/donor credentials (hashed with salted PBKDF2-HMAC-SHA256 at init; rotate in Tab 5)
+STARTER_ACCOUNTS = [
+    ("hepia_admin", "HEPIA2026", "Lead Health Economist", "HEPIA Consultancy", "Admin", "ALL"),
+    ("moh_tanzania", "MOH2026", "NAP-AMR Coordinator", "Ministry of Health Tanzania", "Executive", "ALL"),
+    ("cdc_who_partner", "PARTNER2026", "AMR Technical Advisor", "CDC / WHO Tanzania", "Executive", "ALL"),
+    ("dodoma_rrh", "DODOMA2026", "AMS Lead Pharmacist", "Dodoma Regional Referral Hospital", "Facility", "Dodoma Regional Referral Hospital"),
+    ("bmh_dodoma", "BMH2026", "Clinical Pharmacist", "Benjamin Mkapa Hospital (BMH)", "Facility", "Benjamin Mkapa Hospital (BMH)"),
+    ("mnh_dar", "MNH2026", "Clinical Microbiologist", "Muhimbili National Hospital (MNH)", "Facility", "Muhimbili National Hospital (MNH)"),
+]
 
 GUIDANCE_STANDARDS = pd.DataFrame([
     {
@@ -36,7 +45,7 @@ GUIDANCE_STANDARDS = pd.DataFrame([
     },
     {
         "Framework": "WHO AWaRe & IPC Core",
-        "Application": "Access/Watch/Reserve stewardship framing, ≥60% WHO Access target tracking, bundle CapEx/OpEx separation.",
+        "Application": "Access/Watch/Reserve stewardship framing, >=60% WHO Access target tracking, bundle CapEx/OpEx separation.",
     },
     {
         "Framework": "CDC AR Lab & Core Elements",
@@ -149,7 +158,7 @@ CHEERS_2022_TABLE = pd.DataFrame([
     {"Item": "13. Discounting & Inflation", "Status": "Compliant", "Notes": "3% real discounting; separate nominal BIA uplift"},
     {"Item": "16. Analytics & Uncertainty", "Status": "Compliant", "Notes": "Cached PSA, CEAC, CEAF, EVPI, Tornado, Frontier"},
     {"Item": "20. Distributional Equity", "Status": "Compliant", "Notes": "Rural-weighted NMB + tier coverage equity audit"},
-    {"Item": "24. Governance & Conflicts", "Status": "Compliant", "Notes": "Auto-salted pbkdf2_hmac, password rotation, audit_log"},
+    {"Item": "24. Governance & Conflicts", "Status": "Compliant", "Notes": "Salted pbkdf2_hmac auth, password rotation, audit_log"},
 ])
 
 
@@ -220,8 +229,7 @@ def init_db(db_path: str):
   cur.execute(
       "CREATE TABLE IF NOT EXISTS auth_users("
       "username TEXT PRIMARY KEY, hash TEXT NOT NULL, name TEXT NOT NULL, "
-      "org TEXT NOT NULL, role TEXT NOT NULL, fac TEXT NOT NULL, "
-      "must_change INTEGER DEFAULT 1, updated_at TEXT NOT NULL)"
+      "org TEXT NOT NULL, role TEXT NOT NULL, fac TEXT NOT NULL, updated_at TEXT NOT NULL)"
   )
   cur.execute("UPDATE bugs SET sector='Human' WHERE sector IS NULL OR TRIM(sector)=''")
   cur.execute("UPDATE bugs SET specimen='BLD' WHERE specimen IS NULL OR TRIM(specimen)=''")
@@ -270,6 +278,13 @@ def init_db(db_path: str):
         for k, m in DEFAULT_PARAMS_CFG["model_params"].items()
     ]
     cur.executemany("INSERT OR IGNORE INTO params_registry VALUES(?,?,?,?,?,?,?)", rows)
+  if cur.execute("SELECT COUNT(*) FROM auth_users").fetchone()[0] == 0:
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    for u, pw, name, org, role, fac in STARTER_ACCOUNTS:
+      cur.execute(
+          "INSERT OR IGNORE INTO auth_users(username,hash,name,org,role,fac,updated_at) VALUES(?,?,?,?,?,?,?)",
+          (u, hash_password(pw), name, org, role, fac, now),
+      )
   conn.commit()
   conn.close()
 
@@ -284,71 +299,28 @@ def log_audit(user: str, action: str, details: str):
   conn.close()
 
 
-def seed_default_auth_users(db_path: str = DB_PATH) -> list[tuple[str, str, str]]:
-  conn = get_conn(db_path)
-  cur = conn.cursor()
-  existing = cur.execute("SELECT COUNT(*) FROM auth_users").fetchone()[0]
-  if existing > 0:
-    conn.close()
-    return []
-  starters = [
-      ("hepia_admin", "Lead Health Economist", "HEPIA Consultancy", "Admin", "ALL"),
-      ("moh_tanzania", "NAP-AMR Coordinator", "Ministry of Health Tanzania", "Executive", "ALL"),
-      ("cdc_who_partner", "AMR Technical Advisor", "CDC / WHO Tanzania", "Executive", "ALL"),
-  ]
-  now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-  issued = []
-  for u, name, org, role, fac in starters:
-    temp_pw = secrets.token_urlsafe(12)
-    cur.execute(
-        "INSERT OR IGNORE INTO auth_users(username,hash,name,org,role,fac,must_change,updated_at) "
-        "VALUES(?,?,?,?,?,?,1,?)",
-        (u, hash_password(temp_pw), name, org, role, fac, now),
-    )
-    issued.append((u, role, temp_pw))
-  conn.commit()
-  conn.close()
-  log_audit("SYSTEM", "AUTO_PROVISION_USERS", f"Generated {len(issued)} initial salted accounts")
-  return issued
-
-
 def get_users() -> tuple[dict, str]:
   users = {}
-  source = "sqlite_managed"
+  source = "sqlite_starter_hashed"
   if "auth_users" in st.secrets:
     for k, v in st.secrets["auth_users"].items():
-      users[k] = {**dict(v), "must_change": False}
+      users[k] = dict(v)
     source = "secrets"
 
   conn = get_conn(DB_PATH)
-  rows = conn.execute(
-      "SELECT username, hash, name, org, role, fac, must_change FROM auth_users"
-  ).fetchall()
+  rows = conn.execute("SELECT username, hash, name, org, role, fac FROM auth_users").fetchall()
   conn.close()
-  for u, h, name, org, role, fac, must_change in rows:
-    users[u] = {
-        "hash": h, "name": name, "org": org, "role": role, "fac": fac, "must_change": bool(must_change)
-    }
+  for u, h, name, org, role, fac in rows:
+    users[u] = {"hash": h, "name": name, "org": org, "role": role, "fac": fac}
     if source == "secrets":
       source = "secrets+sqlite"
-
-  if not users and ALLOW_DEMO_AUTH:
-    demo_plain = {
-        "hepia_admin": ("HEPIA2026", "Lead Health Economist", "HEPIA Consultancy", "Admin", "ALL"),
-        "moh_tanzania": ("MOH2026", "NAP-AMR Coordinator", "Ministry of Health Tanzania", "Executive", "ALL"),
-    }
-    return {
-        u: {"hash": hash_password(pw), "name": name, "org": org, "role": role, "fac": fac, "must_change": False}
-        for u, (pw, name, org, role, fac) in demo_plain.items()
-    }, "demo_opt_in"
-
-  return users, ("missing" if not users else source)
+  return users, source
 
 
 def update_user_password(username: str, new_password: str, actor: str, action: str = "PASSWORD_CHANGE"):
   conn = get_conn(DB_PATH)
   conn.execute(
-      "UPDATE auth_users SET hash=?, must_change=0, updated_at=? WHERE username=?",
+      "UPDATE auth_users SET hash=?, updated_at=? WHERE username=?",
       (hash_password(new_password), datetime.now().strftime("%Y-%m-%d %H:%M:%S"), username),
   )
   conn.commit()
@@ -544,20 +516,14 @@ users, auth_source = get_users()
 if "usr" not in st.session_state:
   st.title("🇹🇿 Tanzania National AMR HTA & One Health")
   st.caption(DATA_VINTAGE_NOTE)
-  if auth_source == "missing":
-    st.info("No accounts exist yet. Generate initial salted `pbkdf2_hmac` accounts automatically, or add `[auth_users]` to Secrets.")
-    if st.button("Generate Initial Accounts Automatically", type="primary"):
-      st.session_state["bootstrap_creds"] = seed_default_auth_users(DB_PATH)
-      st.rerun()
-    if st.session_state.get("bootstrap_creds"):
-      st.warning("Copy these one-time passwords now and rotate them in Tab 5 after signing in:")
-      st.dataframe(
-          pd.DataFrame(st.session_state["bootstrap_creds"], columns=["Username", "Role", "Temporary Password"]),
-          use_container_width=True,
-      )
-    st.stop()
-  if auth_source == "demo_opt_in":
-    st.warning("Local demo auth enabled via `ALLOW_DEMO_AUTH=1`. Disable before production.")
+  with st.expander("Starter Accounts (Salted PBKDF2-HMAC — Rotate in Tab 5)"):
+    st.dataframe(
+        pd.DataFrame(
+            [(u, pw, org, role, fac) for u, pw, _, org, role, fac in STARTER_ACCOUNTS],
+            columns=["Username", "Starter Password", "Organization", "Role", "Scope"],
+        ),
+        use_container_width=True,
+    )
   u = st.text_input("Username", placeholder="hepia_admin")
   pw = st.text_input("Password", type="password")
   if st.button("Sign In", type="primary"):
@@ -574,8 +540,6 @@ usr = st.session_state["usr"]
 top_l, top_r = st.columns([5, 1])
 top_l.title("🇹🇿 Tanzania National AMR HTA & One Health")
 top_l.caption(f"**{usr['name']}** | {usr['org']} (`{usr['role']}`) | AUTH: `{auth_source.upper()}` | {DATA_VINTAGE_NOTE}")
-if usr.get("must_change"):
-  st.warning("You are using an auto-generated starter password. Rotate it in **Tab 5 -> Password Management**.")
 if top_r.button("Sign Out"):
   del st.session_state["usr"]
   st.rerun()
@@ -586,7 +550,7 @@ bugs_df = pd.read_sql_query("SELECT * FROM bugs", conn)
 env_df = pd.read_sql_query("SELECT * FROM one_health_env", conn)
 params_df = pd.read_sql_query("SELECT * FROM params_registry", conn)
 audit_df = pd.read_sql_query("SELECT * FROM audit_log ORDER BY id DESC LIMIT 150", conn)
-auth_users_df = pd.read_sql_query("SELECT username, name, org, role, fac, must_change, updated_at FROM auth_users", conn)
+auth_users_df = pd.read_sql_query("SELECT username, name, org, role, fac, updated_at FROM auth_users", conn)
 conn.close()
 
 pkg_opts = [k for k in PKGS if k != "Status Quo (No New Package)"]
@@ -662,7 +626,7 @@ k2.metric(f"10-Yr {met}", f"{base['eff']:,.1f}")
 k3.metric("ICER", fmt(base["icer"]))
 k4, k5, k6 = st.columns(3)
 k4.metric("Net Monetary Benefit", fmt(base["nmb"]))
-k5.metric("WHO Access Share", f"{acc_n:.1f}% (≥60%)")
+k5.metric("WHO Access Share", f"{acc_n:.1f}% (>=60%)")
 k6.metric("PSA Prob CE vs SQ | EVPI", f"{prob_ce:.1f}% | {fmt(evpi)}")
 
 tab0, tab1, tab2, tab3, tab4, tab5 = st.tabs([
@@ -680,7 +644,7 @@ with tab0:
   e1, e2, e3 = st.columns(3)
   e1.metric("Year-1 Gross Ask", fmt(base["yr1_gross_usd"]))
   e2.metric("10-Yr Nominal BIA vs NAP-AMR Ref", f"{fiscal_pct:.1f}% of TZS 61.54B")
-  e3.metric("30-Day CFR Reduction", f"{base['cfr0']:.1f}% → {base['cfr1']:.1f}%")
+  e3.metric("30-Day CFR Reduction", f"{base['cfr0']:.1f}% -> {base['cfr1']:.1f}%")
   brief_md = (
       f"# Tanzania AMR HTA Executive Brief ({scope})\n"
       f"- **Package:** {pkg} | **Perspective:** {persp} | **Mode:** {'Draft/Sensitivity' if include_drafts else 'Approved-first'}\n"
@@ -745,7 +709,7 @@ with tab2:
   st.download_button("📥 Export Complete 8-Sheet HTA Dossier (.xlsx)", buf.getvalue(), "Tanzania_AMR_HTA_Golden.xlsx")
 
 with tab3:
-  st.write(f"Observed AMR rate: **{pr*100:.1f}%** | 30-day CFR: **{base['cfr0']:.1f}% → {base['cfr1']:.1f}%** | Rural share: **{rural_share*100:.1f}%**")
+  st.write(f"Observed AMR rate: **{pr*100:.1f}%** | 30-day CFR: **{base['cfr0']:.1f}% -> {base['cfr1']:.1f}%** | Rural share: **{rural_share*100:.1f}%**")
   st.write(f"Standard NMB: **{fmt(base['nmb'])}** | Rural-Equity-Weighted NMB: **{fmt(base['eq_nmb'])}**")
   st.dataframe(CHEERS_2022_TABLE, use_container_width=True)
   st.download_button("Download CHEERS 2022 Table (.csv)", CHEERS_2022_TABLE.to_csv(index=False), "CHEERS_2022_checklist.csv")
@@ -810,18 +774,17 @@ with tab5:
 
   st.subheader("Password Management (Self-Service)")
   cur_pw = st.text_input("Current Password", type="password", key="pw_cur")
-  new_pw = st.text_input("New Password (min 10 chars)", type="password", key="pw_new")
+  new_pw = st.text_input("New Password (min 8 chars)", type="password", key="pw_new")
   new_pw2 = st.text_input("Confirm New Password", type="password", key="pw_new2")
   if st.button("Change My Password"):
     live_users, _ = get_users()
     rec = live_users.get(usr["u"])
     if not rec or not verify_password(cur_pw, rec["hash"]):
       st.error("Current password is incorrect.")
-    elif len(new_pw) < 10 or new_pw != new_pw2:
-      st.error("New passwords must match and be at least 10 characters.")
+    elif len(new_pw) < 8 or new_pw != new_pw2:
+      st.error("New passwords must match and be at least 8 characters.")
     else:
       update_user_password(usr["u"], new_pw, usr["u"], "PASSWORD_CHANGE")
-      st.session_state["usr"]["must_change"] = False
       st.success("Password updated.")
       st.rerun()
 
@@ -829,8 +792,8 @@ with tab5:
     st.subheader("Admin Account & Password Reset")
     st.dataframe(auth_users_df, use_container_width=True)
     target_u = st.selectbox("Select Account", auth_users_df["username"].tolist())
-    reset_pw = st.text_input("Reset Password (min 10 chars)", type="password", key="pw_admin_reset")
-    if st.button("Reset User Password") and len(reset_pw) >= 10:
+    reset_pw = st.text_input("Reset Password (min 8 chars)", type="password", key="pw_admin_reset")
+    if st.button("Reset User Password") and len(reset_pw) >= 8:
       update_user_password(target_u, reset_pw, usr["u"], "ADMIN_PASSWORD_RESET")
       st.success(f"Password rotated for {target_u}.")
       st.rerun()
