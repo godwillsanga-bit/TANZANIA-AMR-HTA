@@ -12,7 +12,8 @@ st.set_page_config(
     page_title="Tanzania One Health AMR HTA DSS | HEPIA Consultancy",
     page_icon="🇹🇿",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
+,
 )
 
 DB_PATH = "tanzania_amr_hta.db"
