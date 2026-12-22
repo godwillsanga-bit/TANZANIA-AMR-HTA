@@ -13,7 +13,7 @@ st.set_page_config(
     page_icon="🇹🇿",
     layout="wide",
     initial_sidebar_state="collapsed",
-,
+
 )
 
 DB_PATH = "tanzania_amr_hta.db"
