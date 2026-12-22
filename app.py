@@ -158,6 +158,7 @@ st.divider()
 sec = st.radio("Module", ["1. Bug-Drug & Facilities", "2. Decision Tree & Markov", "3. CE Plane & Tornado", "4. National Tier Scaling", "5. BIA & Export"], horizontal=True)
 
 if sec == "1. Bug-Drug & Facilities":
+if sec == "1. Bug-Drug & Facilities":
   if not sub_bugs.empty:
     st.bar_chart(sub_bugs.groupby("bug")["Spend_TZS"].sum() / (fx if curr == "USD" else 1))
     st.table(sub_bugs[["fac", "bug", "d1", "aw1", "Res_%", "d2", "aw2", "Spend_TZS", "BedDays"]])
@@ -169,10 +170,13 @@ if sec == "1. Bug-Drug & Facilities":
       c = sqlite3.connect(DB); n = 0
       for ln in f_txt.strip().splitlines():
         p = ln.split("\t") if "\t" in ln else ln.split(",")
-        if len(p) >= 10: c.execute("INSERT OR REPLACE INTO facs VALUES(?,?,?,?,?,?,?,?,?,?)", (p[0].strip(), p[1].strip(), p[2].strip(), float(p[3]), float(p[4]), float(p[5]), float(p[6]), float(p[7]), float(p[8]), float(p[9]))); n += 1
+        if len(p) >= 10:
+          c.execute("INSERT OR REPLACE INTO facs VALUES(?,?,?,?,?,?,?,?,?,?)", (p[0].strip(), p[1].strip(), p[2].strip(), float(p[3]), float(p[4]), float(p[5]), float(p[6]), float(p[7]), float(p[8]), float(p[9])))
+          n += 1
       c.commit(); c.close()
-      if n > 0: st.success(f"Saved {n} facilities!"); st.rerun()
-              b_txt = st.text_area("Paste WHONET Antibiogram Rows (Facility, Pathogen, Drug1, AWaRe1, Tested, Res_N, Drug2, AWaRe2, Extra_TZS, Extra_Days)")
+      if n > 0:
+        st.success(f"Saved {n} facilities!"); st.rerun()
+    b_txt = st.text_area("Paste WHONET Antibiogram Rows (Facility, Pathogen, Drug1, AWaRe1, Tested, Res_N, Drug2, AWaRe2, Extra_TZS, Extra_Days)")
     if st.button("💾 Save Antibiograms"):
       c = sqlite3.connect(DB); nb = 0
       for ln in b_txt.strip().splitlines():
@@ -181,19 +185,9 @@ if sec == "1. Bug-Drug & Facilities":
           c.execute("INSERT INTO bugs(fac,bug,d1,aw1,tst,rn,d2,aw2,tzs,dys) VALUES(?,?,?,?,?,?,?,?,?,?)", (p[0].strip(), p[1].strip(), p[2].strip(), p[3].strip(), float(p[4]), float(p[5]), p[6].strip(), p[7].strip(), float(p[8]), float(p[9])))
           nb += 1
       c.commit(); c.close()
-      if nb > 0: st.success(f"Saved {nb} antibiogram rows!"); st.rerun()
+      if nb > 0:
+        st.success(f"Saved {nb} antibiogram rows!"); st.rerun()
 
-    if st.button("💾 Save Antibiograms"):
-      c = sqlite3.connect(DB); nb = 0
-      for ln in b_txt.strip().splitlines():
-        p = ln.split("\t") if "\t" in ln else ln.split(",")
-        if len(p) >= 10:
-          c.execute("INSERT INTO bugs(fac,bug,d1,aw1,tst,rn,d2,aw2,tzs,dys) VALUES(?,?,?,?,?,?,?,?,?,?)", (p[0].strip(), p[1].strip(), p[2].strip(), p[3].strip(), float(p[4]), float(p[5]), p[6].strip(), p[7].strip(), float(p[8]), float(p[9])))
-          nb += 1
-      c.commit(); c.close()
-      if nb > 0: st.success(f"Saved {nb} antibiogram rows!"); st.rerun()
-
-elif sec == "2. Decision Tree & Markov":
   st.table(pd.DataFrame([("Inappropriate Empirical Therapy", f"{in0:.1f}%", f"{in1:.1f}%"), ("30-Day Resistant Sepsis CFR", f"{cfr0:.1f}%", f"{cfr1:.1f}%"), ("10-Yr Resistant Cases Averted", "0", f"{av:,.0f}")], columns=["Clinical Node", "Status Quo", pkg]))
   st.line_chart(df_tr.set_index("Year")[["Ir_SQ", "Ir_Int"]])
 elif sec == "3. CE Plane & Tornado":
