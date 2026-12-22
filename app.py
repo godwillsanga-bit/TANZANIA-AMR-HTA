@@ -158,7 +158,6 @@ st.divider()
 sec = st.radio("Module", ["1. Bug-Drug & Facilities", "2. Decision Tree & Markov", "3. CE Plane & Tornado", "4. National Tier Scaling", "5. BIA & Export"], horizontal=True)
 
 if sec == "1. Bug-Drug & Facilities":
-if sec == "1. Bug-Drug & Facilities":
   if not sub_bugs.empty:
     st.bar_chart(sub_bugs.groupby("bug")["Spend_TZS"].sum() / (fx if curr == "USD" else 1))
     st.table(sub_bugs[["fac", "bug", "d1", "aw1", "Res_%", "d2", "aw2", "Spend_TZS", "BedDays"]])
@@ -187,7 +186,7 @@ if sec == "1. Bug-Drug & Facilities":
       c.commit(); c.close()
       if nb > 0:
         st.success(f"Saved {nb} antibiogram rows!"); st.rerun()
-
+elif sec == "2. Decision Tree & Markov":
   st.table(pd.DataFrame([("Inappropriate Empirical Therapy", f"{in0:.1f}%", f"{in1:.1f}%"), ("30-Day Resistant Sepsis CFR", f"{cfr0:.1f}%", f"{cfr1:.1f}%"), ("10-Yr Resistant Cases Averted", "0", f"{av:,.0f}")], columns=["Clinical Node", "Status Quo", pkg]))
   st.line_chart(df_tr.set_index("Year")[["Ir_SQ", "Ir_Int"]])
 elif sec == "3. CE Plane & Tornado":
