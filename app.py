@@ -1131,7 +1131,7 @@ with tab1:
 
     st.subheader("Cost-Effectiveness Acceptability Frontier (CEAF)")
     ceaf_rows = []
-    for w in:
+            for w in:
         nmb_w = eff_matrix * w - cost_matrix
         best_idx = nmb_w.argmax(axis=1)
         probs = {k: round(float((best_idx == j).mean() * 100), 1) for j, k in enumerate(pkg_names)}
