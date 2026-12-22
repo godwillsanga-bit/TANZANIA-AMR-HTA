@@ -749,23 +749,40 @@ def compute_stedi_strides(base_out: dict, dt: dict, acc_g: float, sr: float, env
     ])
 
 
-def compute_mcda_cba(base_out: dict, sr: float, acc_g: float, ast_cov: float, rural_share: float, wtp_usd: float) -> pd.DataFrame:
-    criteria = [
-        ("Human Health Gain (DALYs/QALYs)", 0.35, min(100.0, max(10.0, base_out["eff"] / 15.0))),
-        ("Budget Affordability & Net Savings", 0.25, float(np.clip(65.0 - (base_out["cd"] / 25000.0), 15.0, 98.0))),
-        ("Livestock Productivity & Food Trade", 0.15, float(np.clip(30.0 + sr * 90.0, 20.0, 98.0))),
-        ("Environmental & Water Protection", 0.15, float(np.clip(25.0 + sr * 85.0 + ast_cov * 15.0, 20.0, 98.0))),
-        ("Rural & Regional Health Equity", 0.10, float(np.clip(40.0 + rural_share * 45.0 + acc_g * 0.6, 25.0, 98.0))),
-    ]
-    rows = []
-    for name, w, score in criteria:
-        rows.append({
-            "MCC Decision Criterion": name,
-            "Weight_%": round(w * 100, 1),
-            "Package_Score_0_100": round(score, 1),
-            "Weighted_Points": round(w * score, 2),
-        })
     return pd.DataFrame(rows)
+
+
+def compute_frontier(df: pd.DataFrame) -> pd.DataFrame:
+    out = df.copy().sort_values(["Inc_Cost_USD", "Effect"]).reset_index(drop=True)
+    out["Status"] = "Frontier"
+    for i in range(len(out)):
+        for j in range(len(out)):
+            if i != j and out.loc[j, "Inc_Cost_USD"] <= out.loc[i, "Inc_Cost_USD"] and out.loc[j, "Effect"] >= out.loc[i, "Effect"]:
+                if out.loc[j, "Inc_Cost_USD"] < out.loc[i, "Inc_Cost_USD"] or out.loc[j, "Effect"] > out.loc[i, "Effect"]:
+                    out.loc[i, "Status"] = "Strictly Dominated"
+                    break
+    changed = True
+    while changed:
+        changed = False
+        f_idx = out.index[out["Status"] == "Frontier"].tolist()
+        for k in range(1, len(f_idx) - 1):
+            i0, i1, i2 = f_idx[k - 1], f_idx[k], f_idx[k + 1]
+            de1, de2 = out.loc[i1, "Effect"] - out.loc[i0, "Effect"], out.loc[i2, "Effect"] - out.loc[i1, "Effect"]
+            if ((out.loc[i1, "Inc_Cost_USD"] - out.loc[i0, "Inc_Cost_USD"]) / de1 if de1 > 0 else np.inf) > ((out.loc[i2, "Inc_Cost_USD"] - out.loc[i1, "Inc_Cost_USD"]) / de2 if de2 > 0 else np.inf):
+                out.loc[i1, "Status"] = "Extended Dominated"
+                changed = True
+                break
+    out["Frontier_ICER_USD"] = np.nan
+    f_idx = out.index[out["Status"] == "Frontier"].tolist()
+    for k in range(1, len(f_idx)):
+        i0, i1 = f_idx[k - 1], f_idx[k]
+        de = out.loc[i1, "Effect"] - out.loc[i0, "Effect"]
+        out.loc[i1, "Frontier_ICER_USD"] = round((out.loc[i1, "Inc_Cost_USD"] - out.loc[i0, "Inc_Cost_USD"]) / de, 1) if de > 0 else np.nan
+    return out
+
+
+@st.cache_data(show_spinner=False)
+
 
 def cached_frontier_and_psa(
     fp: str,
