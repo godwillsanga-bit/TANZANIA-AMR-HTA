@@ -16,6 +16,85 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
+# Visual polish (no extra requirements.txt packages needed; falls back to system fonts offline)
+st.markdown(
+    """
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap');
+
+      html, body, [class*="css"] {
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+      code, pre, [data-testid="stMetricValue"] {
+        font-family: 'JetBrains Mono', monospace;
+        font-variant-numeric: tabular-nums;
+      }
+      .block-container {
+        padding-top: 1.35rem;
+        padding-bottom: 2.5rem;
+        max-width: 1380px;
+      }
+      .hero-banner {
+        background: linear-gradient(115deg, #0b4f43 0%, #147a66 55%, #1d5f8a 100%);
+        color: #ffffff;
+        padding: 18px 22px;
+        border-radius: 14px;
+        border-bottom: 4px solid #f2b705;
+        margin-bottom: 14px;
+        box-shadow: 0 6px 18px rgba(11, 79, 67, 0.14);
+      }
+      .hero-banner h1 {
+        margin: 0 0 4px 0;
+        font-size: 1.55rem;
+        font-weight: 700;
+        color: #ffffff;
+      }
+      .hero-banner p {
+        margin: 0;
+        font-size: 0.86rem;
+        color: #e6f5f1;
+      }
+      [data-testid="stMetric"] {
+        background: linear-gradient(135deg, #ffffff 0%, #f1f8f5 100%);
+        border: 1px solid #d3e5df;
+        border-left: 5px solid #0f6e5c;
+        border-radius: 12px;
+        padding: 14px 18px;
+        box-shadow: 0 2px 8px rgba(15, 30, 28, 0.05);
+      }
+      [data-testid="stMetricLabel"] {
+        font-size: 0.76rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #3d5a53;
+      }
+      button[data-baseweb="tab"] {
+        font-weight: 600;
+        border-radius: 8px 8px 0 0;
+        padding: 10px 16px;
+      }
+      button[data-baseweb="tab"][aria-selected="true"] {
+        background-color: #e6f4f0 !important;
+        color: #0f6e5c !important;
+      }
+      .stButton > button[kind="primary"], .stDownloadButton > button {
+        background: linear-gradient(90deg, #0f6e5c 0%, #198754 100%);
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+      }
+      [data-testid="stDataFrame"], [data-testid="stTable"] {
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid #dce6e3;
+      }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 DB_PATH = os.environ.get("AMR_DB_PATH", "tanzania_35_hospitals_v2.db")
 DEFAULT_NAP_AMR_ENVELOPE_TZS = 61_541_380_950.0  # Tanzania NAP-AMR 2023–2028 costed envelope
 DATA_VINTAGE_NOTE = (
@@ -529,8 +608,10 @@ p_cfg = cfg["model_params"]
 users, auth_source = get_users()
 
 if "usr" not in st.session_state:
-    st.title("🇹🇿 Tanzania National AMR HTA & One Health")
-    st.caption(DATA_VINTAGE_NOTE)
+    st.markdown(
+        f'<div class="hero-banner"><h1>🇹🇿 Tanzania National AMR HTA & One Health</h1><p>{DATA_VINTAGE_NOTE}</p></div>',
+        unsafe_allow_html=True,
+    )
     with st.expander("Starter Accounts (Salted PBKDF2-HMAC — Rotate in Tab 5)"):
         st.dataframe(
             pd.DataFrame(
@@ -539,9 +620,9 @@ if "usr" not in st.session_state:
             ),
             use_container_width=True,
         )
-    u = st.text_input("Username", placeholder="hepia_admin")
-    pw = st.text_input("Password", type="password")
-    if st.button("Sign In", type="primary"):
+    u = st.text_input("Username", placeholder="hepia_admin", key="login_user")
+    pw = st.text_input("Password", type="password", key="login_pw")
+    if st.button("Sign In", type="primary", key="login_btn"):
         key = u.strip()
         rec = users.get(key)
         if rec and verify_password(pw, rec.get("hash", "")):
@@ -553,10 +634,13 @@ if "usr" not in st.session_state:
     st.stop()
 
 usr = st.session_state["usr"]
-top_l, top_r = st.columns([5, 1])
-top_l.title("🇹🇿 Tanzania National AMR HTA & One Health")
-top_l.caption(f"**{usr['name']}** | {usr['org']} (`{usr['role']}`) | LIVE DB: `{DB_PATH}` | {DATA_VINTAGE_NOTE}")
-if top_r.button("Sign Out"):
+top_l, top_r = st.columns([6, 1], vertical_alignment="center")
+top_l.markdown(
+    f'<div class="hero-banner"><h1>🇹🇿 Tanzania National AMR HTA & One Health</h1>'
+    f'<p><strong>{usr["name"]}</strong> | {usr["org"]} (<code>{usr["role"]}</code>) | DB: <code>{DB_PATH}</code> | {DATA_VINTAGE_NOTE}</p></div>',
+    unsafe_allow_html=True,
+)
+if top_r.button("Sign Out", key="sign_out_btn"):
     del st.session_state["usr"]
     st.rerun()
 
@@ -566,7 +650,6 @@ sir_df = pd.read_sql_query("SELECT * FROM sir_data", conn)
 drug_costs_df = pd.read_sql_query("SELECT * FROM drug_costs ORDER BY aware, drug", conn)
 min_cfg_df = pd.read_sql_query("SELECT * FROM ministry_config", conn)
 donor_df = pd.read_sql_query("SELECT * FROM donor_config", conn)
-params_df = pd.read_sql_query("SELECT * FROM params_registry", conn)
 audit_df = pd.read_sql_query("SELECT * FROM audit_log ORDER BY id DESC LIMIT 150", conn)
 auth_users_df = pd.read_sql_query("SELECT username, name, org, role, fac, updated_at FROM auth_users", conn)
 conn.close()
@@ -576,20 +659,20 @@ nap_env_tzs = float(min_map.get("nap_amr_envelope_tzs", DEFAULT_NAP_AMR_ENVELOPE
 saved_fx = float(min_map.get("fx_tzs_per_usd", DEFAULT_PARAMS_CFG["meta"]["default_fx_tzs_per_usd"]))
 
 pkg_opts = [k for k in PKGS if k != "Status Quo (No New Package)"]
-c1, c2, c3, c4 = st.columns(4)
+c1, c2, c3, c4 = st.columns(4, vertical_alignment="bottom")
 scope_opts = [usr["fac"]] if usr["role"] == "Facility" else ["ALL FACILITIES"] + facs_df["name"].tolist()
 scope = c1.selectbox("1. Scope", scope_opts, key="top_scope")
 pkg = c2.selectbox("2. Policy Package", pkg_opts, index=min(4, len(pkg_opts) - 1), key="top_pkg")
 wtp_key = c3.selectbox("3. WTP Benchmark", list(cfg["wtp_benchmarks_usd"].keys()), index=1, key="top_wtp_key")
 wtp_usd = c4.number_input("WTP (USD/unit)", value=float(cfg["wtp_benchmarks_usd"][wtp_key]["value"]), min_value=10.0, step=25.0, key="top_wtp_usd")
 
-b1, b2, b3, b4 = st.columns(4)
+b1, b2, b3, b4 = st.columns(4, vertical_alignment="bottom")
 curr = b1.selectbox("Currency", ["TZS", "USD"], key="top_curr")
 persp = b2.selectbox("Perspective", ["Societal (One Health)", "Healthcare Payer"], key="top_persp")
 met = b3.selectbox("Health Metric", ["DALYs Averted", "QALYs Gained"], key="top_met")
 fx = b4.number_input("BoT FX (TZS/USD)", value=saved_fx, step=10.0, key="top_bot_fx")
 
-i1, i2, i3, i4, i5 = st.columns(5)
+i1, i2, i3, i4, i5 = st.columns(5, vertical_alignment="bottom")
 dr = i1.number_input("Discount Rate", value=float(cfg["meta"]["discount_rate"]), min_value=0.0, max_value=0.12, step=0.005, key="top_dr")
 ir = i2.number_input("Inflation (BIA)", value=float(cfg["meta"]["default_inflation_rate"]), min_value=0.0, max_value=0.25, step=0.005, key="top_ir")
 uplift = i3.number_input("Cost Uplift", value=1.0, min_value=0.5, max_value=3.0, step=0.01, key="top_uplift")
@@ -727,10 +810,11 @@ with tab2:
         payer_df.to_excel(w, sheet_name="Multi_Payer_BIA", index=False)
         donor_df.to_excel(w, sheet_name="Donor_Config", index=False)
         audit_df.to_excel(w, sheet_name="Audit_Log", index=False)
-    st.download_button("📥 Export Complete 8-Sheet HTA Dossier (.xlsx)", buf.getvalue(), "Tanzania_AMR_HTA_Live.xlsx")
+    st.download_button("📥 Export Complete 8-Sheet HTA Dossier (.xlsx)", buf.getvalue(), "Tanzania_AMR_HTA_Live.xlsx", key="dl_xlsx_btn")
 
 with tab3:
     st.dataframe(CHEERS_2022_TABLE, use_container_width=True)
+    st.dataframe(GUIDANCE_STANDARDS, use_container_width=True)
 
 with tab4:
     st.subheader("1. Paste Facility Data (Drug Name + Susceptible / Intermediate / Resistant)")
@@ -811,7 +895,7 @@ with tab4:
 
 with tab5:
     st.subheader("1. Ministry of Health / Treasury Data")
-    m1, m2, m3, m4, m5 = st.columns(5)
+    m1, m2, m3, m4, m5 = st.columns(5, vertical_alignment="bottom")
     new_env = m1.number_input("NAP-AMR Envelope (TZS)", value=nap_env_tzs, step=1_000_000_000.0, key="tab5_nap_env")
     new_fx = m2.number_input("BoT FX (TZS/USD)", value=saved_fx, step=10.0, key="tab5_bot_fx")
     new_moh = m3.number_input("MoH Share (%)", 0, 100, int(float(min_map.get("moh_share_pct", 60))), key="tab5_moh_pct")
@@ -837,7 +921,7 @@ with tab5:
     st.subheader("2. Optional Donor Data (Only When Needed)")
     use_donor = st.checkbox("Add or manage Donor Co-Financing (CDC / WHO / Global Fund)", value=not donor_df.empty, key="tab5_use_donor")
     if use_donor:
-        d1, d2, d3 = st.columns(3)
+        d1, d2, d3 = st.columns(3, vertical_alignment="bottom")
         d_name = d1.text_input("Donor / Partner Name", placeholder="CDC Tanzania", key="tab5_donor_name")
         d_amt = d2.number_input("Commitment (TZS)", value=0.0, step=100_000_000.0, key="tab5_donor_amt")
         d_focus = d3.text_input("Focus Area", placeholder="Lab AST / AMS Training", key="tab5_donor_focus")
@@ -859,9 +943,10 @@ with tab5:
                 st.rerun()
 
     st.subheader("3. Password Management (Self-Service & Admin)")
-    cur_pw = st.text_input("Current Password", type="password", key="pw_cur")
-    new_pw = st.text_input("New Password (min 8 chars)", type="password", key="pw_new")
-    new_pw2 = st.text_input("Confirm New Password", type="password", key="pw_new2")
+    p1c, p2c, p3c = st.columns(3, vertical_alignment="bottom")
+    cur_pw = p1c.text_input("Current Password", type="password", key="pw_cur")
+    new_pw = p2c.text_input("New Password (min 8 chars)", type="password", key="pw_new")
+    new_pw2 = p3c.text_input("Confirm New Password", type="password", key="pw_new2")
     if st.button("Change My Password", key="tab5_change_pw"):
         live_users, _ = get_users()
         rec = live_users.get(usr["u"])
@@ -876,13 +961,15 @@ with tab5:
 
     if usr["role"] == "Admin" and not auth_users_df.empty:
         st.dataframe(auth_users_df, use_container_width=True)
-        target_u = st.selectbox("Reset Account", auth_users_df["username"].tolist(), key="tab5_reset_target")
-        reset_pw = st.text_input("Reset Password (min 8 chars)", type="password", key="pw_admin_reset")
-        if st.button("Reset User Password", key="tab5_reset_btn") and len(reset_pw) >= 8:
+        r1, r2 = st.columns(2, vertical_alignment="bottom")
+        target_u = r1.selectbox("Reset Account", auth_users_df["username"].tolist(), key="tab5_reset_target")
+        reset_pw = r2.text_input("Reset Password (min 8 chars)", type="password", key="pw_admin_reset")
+        b_col1, b_col2 = st.columns(2)
+        if b_col1.button("Reset User Password", key="tab5_reset_btn") and len(reset_pw) >= 8:
             update_user_password(target_u, reset_pw, usr["u"], "ADMIN_PASSWORD_RESET")
             st.success(f"Password rotated for {target_u}.")
             st.rerun()
-        if st.button("Re-Seed Starter Accounts (Overwrite SQLite Hashes)", key="tab5_reseed_btn"):
+        if b_col2.button("Re-Seed Starter Accounts (Overwrite SQLite Hashes)", key="tab5_reseed_btn"):
             c = get_conn(DB_PATH)
             seed_starter_auth_users(c.cursor(), overwrite=True)
             c.commit(); c.close()
@@ -893,5 +980,5 @@ with tab5:
     st.subheader("Audit Log & Snapshot Backup")
     if os.path.exists(DB_PATH):
         with open(DB_PATH, "rb") as dbf:
-            st.download_button("🗄️ Download Live SQLite Snapshot (.db)", dbf.read(), "tanzania_35_hospitals_v2_snapshot.db")
+            st.download_button("🗄️ Download Live SQLite Snapshot (.db)", dbf.read(), "tanzania_35_hospitals_v2_snapshot.db", key="dl_db_btn")
     st.dataframe(audit_df, use_container_width=True)
