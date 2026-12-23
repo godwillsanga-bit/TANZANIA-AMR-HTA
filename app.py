@@ -1483,10 +1483,10 @@ with tab4:
                     los_v = float(row["los_days"]) if "los_days" in up_df.columns and pd.notna(row.get("los_days")) else 7.0
                     sec_v = str(row["sector"]).strip() if "sector" in up_df.columns and pd.notna(row.get("sector")) else "Human"
                     c.execute(
-                        "INSERT INTO sir_data(fac,bug,drug,aware,s_cnt,i_cnt,r_cnt,cost_tzs,los_days,sector,status) VALUES(?,?,?,?,?,?,?,?,?,?,'Approved')",
+                                                "INSERT INTO sir_data(fac,bug,drug,aware,s_cnt,i_cnt,r_cnt,cost_tzs,los_days,sector,status) VALUES(?,?,?,?,?,?,?,?,?,?,'Approved')",
                         (str(row["fac"]).strip(), str(row["bug"]).strip(), str(row["drug"]).strip(), str(row["aware"]).strip(), s_c, i_c, r_c, cost_v, los_v, sec_v),
                     )
-                                        added += 1
+                    added += 1
                 c.commit()
                 c.close()
                 if added:
@@ -1496,13 +1496,9 @@ with tab4:
         except Exception as exc:
             st.error(f"Could not read file: {exc}")
 
-
-
-
-
-
     rc1, rc2 = st.columns(2, vertical_alignment="bottom")
     if rc1.button(f"🗑️ Clear Lab Rows for {scope}", key="tab4_clear_scope"):
+
         c = get_conn(DB_PATH)
         if scope == "ALL FACILITIES":
             c.execute("DELETE FROM sir_data")
