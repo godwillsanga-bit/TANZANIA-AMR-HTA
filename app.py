@@ -1061,9 +1061,18 @@ if sub_sir.empty and scope != "ALL FACILITIES":
 rr, cp, ca, sr, fc, acc_g, cap_s, ast_cov, conc_boost, pillar_ref, target_module = PKGS[pkg]
 st.info(f"**Active Guideline Alignment:** `{target_module}` — **{pillar_ref}**")
 
-dt = compute_amr_decision_tree(sub_sir, drug_costs_df, p_cfg, fx, uplift, ast_cov, conc_boost, stockout_prob, compliance_mult, persp)
+dt = compute_amr_decision_tree(sub_sir, drug_costs_df, p_cfg, fx, uplift, ast_cov, conc_boost, stockout_prob, compliance_mult, persp, care_setting)
 
-pop = float(sub_f["pop"].sum()) if not sub_f.empty else 18000.0
+base_ipd_pop = float(sub_f["pop"].sum()) if not sub_f.empty else 18000.0
+if care_setting == "Outpatient (OPD) & ADDO":
+    pop = base_ipd_pop * 4.5
+    cp_eff = cp * 0.22
+elif care_setting == "Combined IPD + OPD":
+    pop = base_ipd_pop * 5.5
+    cp_eff = cp * 0.35
+else:
+    pop = base_ipd_pop
+    cp_eff = cp
 herd = float(sub_f["herd"].sum()) if not sub_f.empty else 6000.0
 rural_share = float(sub_f["is_rural"].mean()) if not sub_f.empty else 0.65
 ps = float(np.clip(dt["p_s"] * 0.30, 0.01, 0.6))
@@ -1071,6 +1080,7 @@ pr = float(np.clip((dt["p_r"] + 0.5 * dt["p_i"]) * 0.30, 0.01, 0.5))
 mis = dt["cost_s_usd"]
 mir = dt.get("cost_r_usd", dt["cost_r"])
 fac_count = max(1, len(sub_f))
+
 
 drug_rank_df = rank_drug_burdens(
     scoped_sir_unfiltered_drug, drug_costs_df, p_cfg, fx, uplift,
