@@ -377,15 +377,44 @@ SEED_FACS = [
     ("Sekou-Toure Regional Referral Hospital", "Mwanza", "Regional Referral", 19000, 5800, 3420, 2470, 262000, 1130000, 51.0, 1, "Draft"),
 ]
 
-SEED_SIR = [
-    ("Muhimbili National Hospital (MNH)", "Klebsiella pneumoniae", "Ceftriaxone", "Watch", 195, 85, 610, 35000, 7.5, "Human", "Approved"),
-    ("Benjamin Mkapa Hospital (BMH)", "Klebsiella pneumoniae", "Ceftriaxone", "Watch", 145, 60, 355, 32000, 7.0, "Human", "Approved"),
-    ("Dodoma Regional Referral Hospital", "Escherichia coli", "Ceftriaxone", "Watch", 110, 45, 265, 30000, 6.5, "Human", "Approved"),
-    ("Dodoma Regional Referral Hospital", "Staphylococcus aureus", "Oxacillin", "Access", 140, 25, 115, 22000, 5.5, "Human", "Approved"),
-    ("Muhimbili National Hospital (MNH)", "Klebsiella pneumoniae", "Meropenem", "Reserve", 620, 90, 180, 480000, 10.0, "Human", "Approved"),
-    ("Dodoma Regional Referral Hospital", "Escherichia coli (Poultry/Farm)", "Tetracycline", "Access", 85, 35, 290, 18000, 6.0, "Animal/One Health", "Approved"),
-    ("Benjamin Mkapa Hospital (BMH)", "Escherichia coli (Effluent/Water)", "Ciprofloxacin", "Watch", 70, 30, 240, 20000, 6.5, "Environment/Water", "Approved"),
+SEED_FACS = [
+    ("Muhimbili National Hospital (MNH)", "Dar es Salaam", "National", 35000, 4000, 6300, 4900, 285000, 1250000, 48.0, 0, "Approved"),
+    ("Muhimbili National Hospital - Mloganzila", "Dar es Salaam", "National", 24000, 3500, 4320, 3240, 280000, 1220000, 49.0, 0, "Approved"),
+    ("Benjamin Mkapa Hospital (BMH)", "Dodoma", "Zonal", 26000, 5500, 4680, 3510, 275000, 1200000, 50.0, 1, "Approved"),
+    ("Bugando Medical Centre (BMC)", "Mwanza", "Zonal", 28000, 5000, 5040, 3780, 270000, 1180000, 50.0, 1, "Approved"),
+    ("Kilimanjaro Christian Medical Centre (KCMC)", "Kilimanjaro", "Zonal", 24000, 4500, 4320, 3120, 265000, 1150000, 54.0, 1, "Approved"),
+    ("Mbeya Zonal Referral Hospital (MZRH)", "Mbeya", "Zonal", 23000, 5200, 4140, 2990, 265000, 1150000, 51.0, 1, "Approved"),
+    ("Mtwara Zonal Referral Hospital", "Mtwara", "Zonal", 18500, 5400, 3330, 2405, 260000, 1125000, 52.0, 1, "Draft"),
+    ("Chato Zonal Referral Hospital", "Geita", "Zonal", 18000, 6200, 3240, 2340, 260000, 1120000, 53.0, 1, "Draft"),
+    ("Dodoma Regional Referral Hospital", "Dodoma", "Regional Referral", 18000, 6000, 3240, 2340, 262200, 1131600, 52.0, 1, "Approved"),
+    ("Amana Regional Referral Hospital", "Dar es Salaam", "Regional Referral", 21000, 2500, 3780, 2835, 268000, 1160000, 49.0, 0, "Approved"),
+    ("Mwananyamala Regional Referral Hospital", "Dar es Salaam", "Regional Referral", 20500, 2400, 3690, 2768, 268000, 1160000, 49.0, 0, "Draft"),
+    ("Temeke Regional Referral Hospital", "Dar es Salaam", "Regional Referral", 21500, 2600, 3870, 2902, 268000, 1160000, 49.0, 0, "Draft"),
+    ("Mount Meru Regional Referral Hospital", "Arusha", "Regional Referral", 19000, 7500, 3420, 2470, 265000, 1145000, 52.0, 1, "Draft"),
+    ("Morogoro Regional Referral Hospital", "Morogoro", "Regional Referral", 19500, 6200, 3510, 2535, 262000, 1135000, 51.0, 1, "Draft"),
+    ("Sekou-Toure Regional Referral Hospital", "Mwanza", "Regional Referral", 19000, 5800, 3420, 2470, 262000, 1130000, 51.0, 1, "Draft"),
+    ("Tanga Regional Referral Hospital (Bombo)", "Tanga", "Regional Referral", 18500, 5600, 3330, 2405, 262000, 1130000, 52.0, 1, "Draft"),
+    ("Mawenzi Regional Referral Hospital", "Kilimanjaro", "Regional Referral", 17500, 4800, 3150, 2275, 262000, 1130000, 53.0, 1, "Draft"),
+    ("Tumbi Regional Referral Hospital", "Pwani", "Regional Referral", 17500, 5900, 3150, 2275, 262000, 1130000, 52.0, 1, "Draft"),
+    ("Iringa Regional Referral Hospital", "Iringa", "Regional Referral", 17000, 5400, 3060, 2210, 260000, 1120000, 53.0, 1, "Draft"),
+    ("Songea Regional Referral Hospital", "Ruvuma", "Regional Referral", 16500, 5800, 2970, 2145, 260000, 1120000, 53.0, 1, "Draft"),
+    ("Ligula Regional Referral Hospital", "Mtwara", "Regional Referral", 16500, 5200, 2970, 2145, 260000, 1120000, 53.0, 1, "Draft"),
+    ("Sokoine Regional Referral Hospital", "Lindi", "Regional Referral", 15500, 5000, 2790, 2015, 258000, 1115000, 54.0, 1, "Draft"),
+    ("Kitete Regional Referral Hospital", "Tabora", "Regional Referral", 18000, 7200, 3240, 2340, 260000, 1120000, 53.0, 1, "Draft"),
+    ("Shinyanga Regional Referral Hospital", "Shinyanga", "Regional Referral", 17500, 7400, 3150, 2275, 260000, 1120000, 53.0, 1, "Draft"),
+    ("Singida Regional Referral Hospital", "Singida", "Regional Referral", 16500, 6800, 2970, 2145, 258000, 1115000, 54.0, 1, "Draft"),
+    ("Musoma Regional Referral Hospital", "Mara", "Regional Referral", 17500, 6500, 3150, 2275, 260000, 1120000, 53.0, 1, "Draft"),
+    ("Bukoba Regional Referral Hospital", "Kagera", "Regional Referral", 18000, 6100, 3240, 2340, 260000, 1120000, 53.0, 1, "Draft"),
+    ("Maweni Regional Referral Hospital", "Kigoma", "Regional Referral", 17500, 5700, 3150, 2275, 260000, 1120000, 54.0, 1, "Draft"),
+    ("Sumbawanga Regional Referral Hospital", "Rukwa", "Regional Referral", 16000, 6300, 2880, 2080, 258000, 1115000, 54.0, 1, "Draft"),
+    ("Manyara Regional Referral Hospital", "Manyara", "Regional Referral", 16000, 7100, 2880, 2080, 258000, 1115000, 54.0, 1, "Draft"),
+    ("Geita Regional Referral Hospital", "Geita", "Regional Referral", 17500, 6400, 3150, 2275, 260000, 1120000, 53.0, 1, "Draft"),
+    ("Simiyu Regional Referral Hospital (Bariadi)", "Simiyu", "Regional Referral", 16500, 6900, 2970, 2145, 258000, 1115000, 54.0, 1, "Draft"),
+    ("Njombe Regional Referral Hospital", "Njombe", "Regional Referral", 15500, 5100, 2790, 2015, 258000, 1115000, 54.0, 1, "Draft"),
+    ("Katavi Regional Referral Hospital (Mpanda)", "Katavi", "Regional Referral", 15000, 5900, 2700, 1950, 258000, 1110000, 55.0, 1, "Draft"),
+    ("Songwe Regional Referral Hospital (Vwawa)", "Songwe", "Regional Referral", 15500, 5600, 2790, 2015, 258000, 1115000, 54.0, 1, "Draft"),
 ]
+
 
 TZ_ANTIBIOTIC_CATALOG = [
     ("Amoxicillin", "Access", 14000.0, 5.0, "PO 500mg TDS x 5d (STG primary care)"),
@@ -1464,10 +1493,38 @@ with tab4:
                     log_audit(usr["u"], "UPLOAD_SIR_FILE", f"Imported {added} rows from {up_file.name}")
                     st.success(f"Imported {added} rows from {up_file.name} — Dashboard updated live!")
                     st.rerun()
-        except Exception as exc:
+                except Exception as exc:
             st.error(f"Could not read file: {exc}")
 
+    st.subheader("3. Manage / Reset Lab Register Rows")
+    rc1, rc2 = st.columns(2, vertical_alignment="bottom")
+    if rc1.button(f"🗑️ Clear Lab Rows for {scope}", key="tab4_clear_scope"):
+        c = get_conn(DB_PATH)
+        if scope == "ALL FACILITIES":
+            c.execute("DELETE FROM sir_data")
+        else:
+            c.execute("DELETE FROM sir_data WHERE fac=?", (scope,))
+        c.commit()
+        c.close()
+        log_audit(usr["u"], "CLEAR_SIR_DATA", f"Cleared lab S/I/R rows for {scope}")
+        st.warning(f"Cleared lab S/I/R rows for {scope}.")
+        st.rerun()
+
+    if rc2.button("🔄 Restore Starter Lab S/I/R Dataset", key="tab4_restore_seed"):
+        c = get_conn(DB_PATH)
+        c.execute("DELETE FROM sir_data")
+        c.executemany(
+            "INSERT INTO sir_data(fac,bug,drug,aware,s_cnt,i_cnt,r_cnt,cost_tzs,los_days,sector,status) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            SEED_SIR,
+        )
+        c.commit()
+        c.close()
+        log_audit(usr["u"], "RESTORE_SEED_SIR", "Restored starter lab S/I/R rows")
+        st.success("Starter S/I/R dataset restored!")
+        st.rerun()
+
 with tab5:
+
     st.subheader("1. Cross-Ministerial & Treasury Data (MoH, NHIF, MLF, MoA, NEMC)")
     m1, m2, m3, m4, m5, m6 = st.columns(6, vertical_alignment="bottom")
     new_env = m1.number_input("NAP-AMR Envelope (TZS)", value=nap_env_tzs, step=1_000_000_000.0, key="tab5_nap_env")
