@@ -273,6 +273,7 @@ DEFAULT_PARAMS_CFG = {
         "livestock_val_usd": {"value": 42000.0, "dist": "gamma", "p1": 16.0, "p2": 2625.0, "citation": "One Health herd/poultry productivity & trade spillover"},
         "equity_weight_rural": {"value": 1.25, "dist": "normal", "p1": 1.25, "p2": 0.10, "citation": "Distributional CEA rural/regional equity weight"},
         "env_effluent_spill_weight": {"value": 0.18, "dist": "beta", "p1": 18.0, "p2": 82.0, "citation": "Environmental water/soil & feed-residue AMR spillover factor"},
+        "addo_oop_fail_tzs": {"value": 28500.0, "dist": "gamma", "p1": 16.0, "p2": 1781.25, "citation": "ADDO failed OTC repeat-visit out-of-pocket cost (Ch. 2.1)"},
     },
 }
 
@@ -371,7 +372,7 @@ SEED_FACS = [
     ("Kilimanjaro Christian Medical Centre (KCMC)", "Kilimanjaro", "Zonal", 24000, 4500, 4320, 3120, 265000, 1150000, 54.0, 1, "Draft"),
     ("Mbeya Zonal Referral Hospital (MZRH)", "Mbeya", "Zonal", 23000, 5200, 4140, 2990, 265000, 1150000, 51.0, 1, "Draft"),
     ("Amana Regional Referral Hospital", "Dar es Salaam", "Regional Referral", 21000, 2500, 3780, 2835, 268000, 1160000, 49.0, 0, "Draft"),
-    ("Mount Meru Regional Referral Hospital", "Arusha", "Regional Referral", 19000, 7500, 3420, 2470, 265000, 1145000, 52.0, 1, "Draft"),
+    ("Mount Meru Regional Referral Hospital", "Arusha", "Regional Referral", 19000, 7500, 3420, 2470, 265000, 114500, 52.0, 1, "Draft"),
     ("Morogoro Regional Referral Hospital", "Morogoro", "Regional Referral", 19500, 6200, 3510, 2535, 262000, 1135000, 51.0, 1, "Draft"),
     ("Sekou-Toure Regional Referral Hospital", "Mwanza", "Regional Referral", 19000, 5800, 3420, 2470, 262000, 1130000, 51.0, 1, "Draft"),
 ]
@@ -422,28 +423,16 @@ TZ_ANTIBIOTIC_CATALOG = [
     ("Fosfomycin (IV)", "Reserve", 510000.0, 7.0, "IV MDR Gram-negative (Reserve)"),
 ]
 
-CHEERS_2022_TABLE = pd.DataFrame([
-    {"Item": "1–2. Title & Abstract", "Status": "Compliant", "Notes": "Tanzania AMR HTA: Realistic AST/AMR Decision Tree + 10-yr Markov + One Health + STEDI/STRIDES"},
-    {"Item": "5. Perspective", "Status": "Compliant", "Notes": "Societal (One Health: Human, Animal, Agriculture, Environment) & Healthcare Payer"},
-    {"Item": "13. Discounting & Inflation", "Status": "Compliant", "Notes": "3% real discounting; separate nominal BIA uplift"},
-    {"Item": "15. Model Structure", "Status": "Compliant", "Notes": "Diagnostic AST (with reagent stock-out risk) -> S/I/R -> Concordant/Discordant Therapy -> CFR -> Markov"},
-    {"Item": "16. Analytics & Uncertainty", "Status": "Compliant", "Notes": "Cached PSA, CEAC, CEAF, Frontier, STEDI/STRIDES Value Attribution, Cross-Sectoral MCDA"},
-    {"Item": "24. Governance & Conflicts", "Status": "Compliant", "Notes": "Salted pbkdf2_hmac auth, live DB fingerprint, Annex II 28-indicator readiness tracker, audit_log"},
-])
-
-
 def get_conn(db_path: str = DB_PATH) -> sqlite3.Connection:
     conn = sqlite3.connect(db_path, check_same_thread=False)
     conn.execute("PRAGMA journal_mode=WAL;")
     conn.execute("PRAGMA synchronous=NORMAL;")
     return conn
 
-
 def hash_password(password: str, salt_hex: str | None = None) -> str:
     salt = bytes.fromhex(salt_hex) if salt_hex else secrets.token_bytes(16)
     dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 200_000)
     return f"{salt.hex()}${dk.hex()}"
-
 
 def verify_password(password: str, stored: str) -> bool:
     if not stored or "$" not in stored:
@@ -456,7 +445,6 @@ def verify_password(password: str, stored: str) -> bool:
         return False
     candidate = hash_password(password, salt_hex).split("$", 1)[1]
     return secrets.compare_digest(candidate, dk_hex)
-
 
 def seed_starter_auth_users(cur: sqlite3.Cursor, overwrite: bool = False):
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -471,7 +459,6 @@ def seed_starter_auth_users(cur: sqlite3.Cursor, overwrite: bool = False):
                 "INSERT OR IGNORE INTO auth_users(username,hash,name,org,role,fac,updated_at) VALUES(?,?,?,?,?,?,?)",
                 (u, hash_password(pw), name, org, role, fac, now),
             )
-
 
 def init_db(db_path: str):
     conn = get_conn(db_path)
@@ -528,13 +515,11 @@ def init_db(db_path: str):
     conn.commit()
     conn.close()
 
-
 def log_audit(user: str, action: str, details: str):
     conn = get_conn(DB_PATH)
     conn.execute("INSERT INTO audit_log(ts,user,action,details) VALUES(?,?,?,?)", (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), user, action, details))
     conn.commit()
     conn.close()
-
 
 def get_users() -> tuple[dict, str]:
     users, source = {}, "sqlite_starter_hashed"
@@ -557,14 +542,12 @@ def get_users() -> tuple[dict, str]:
             source = "secrets+sqlite"
     return users, source
 
-
 def update_user_password(username: str, new_password: str, actor: str, action: str = "PASSWORD_CHANGE"):
     conn = get_conn(DB_PATH)
     conn.execute("UPDATE auth_users SET hash=?, updated_at=? WHERE username=?", (hash_password(new_password), datetime.now().strftime("%Y-%m-%d %H:%M:%S"), username))
     conn.commit()
     conn.close()
     log_audit(actor, action, f"Rotated salted hash for {username}")
-
 
 def db_fingerprint(db_path: str) -> str:
     conn = get_conn(db_path)
@@ -579,7 +562,6 @@ def db_fingerprint(db_path: str) -> str:
     conn.close()
     return f"{p_ver}|{s_ver}|{d_ver}|{m_ver}|{don_ver}|{abc_ver}|{a2_ver}"
 
-
 def load_params(db_path: str) -> dict:
     cfg = json.loads(json.dumps(DEFAULT_PARAMS_CFG))
     conn = get_conn(db_path)
@@ -588,7 +570,6 @@ def load_params(db_path: str) -> dict:
     for k, val, dist, p1, p2, cit in rows:
         cfg["model_params"][k] = {"value": val, "dist": dist, "p1": p1, "p2": p2, "citation": cit}
     return cfg
-
 
 def format_compact_money(usd_val: float, fx: float, curr: str) -> str:
     if pd.isna(usd_val):
@@ -606,7 +587,7 @@ def format_compact_money(usd_val: float, fx: float, curr: str) -> str:
     if abs(tzs) >= 1_000_000:
         return f"TZS {tzs/1_000_000:.1f}M"
     return f"TZS {tzs:,.0f}"
-def compute_amr_decision_tree(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame, p_cfg: dict, fx: float, uplift: float, ast_cov: float, conc_boost: float, stockout_prob: float = 0.15):
+def compute_amr_decision_tree(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame, p_cfg: dict, fx: float, uplift: float, ast_cov: float, conc_boost: float, stockout_prob: float = 0.15, compliance_mult: float = 0.85, persp: str = "Societal (One Health)"):
     fx = max(1.0, float(fx))
     effective_ast_cov = float(np.clip(ast_cov * (1.0 - stockout_prob), 0.05, 0.98))
     has_live_sir = not sir_df.empty
@@ -644,11 +625,15 @@ def compute_amr_decision_tree(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame,
     cfr_r_disc = min(0.95, cfr_base + cfr_r_pen * 1.15)
     cfr_r = p_concordant_r * cfr_r_conc + p_discordant_r * cfr_r_disc
 
+    # ADDO failed OTC repeat-visit out-of-pocket burden when compliance is low (Ch. 2.1: 92.3% retail dispensing)
+    addo_fail_prob = float(np.clip(0.75 * (1.15 - compliance_mult), 0.05, 0.70))
+    addo_oop_usd = ((float(p_cfg["addo_oop_fail_tzs"]["value"]) * uplift) / fx) * addo_fail_prob if persp == "Societal (One Health)" else 0.0
+
     ast_fee_usd = (18000.0 * uplift) / fx * effective_ast_cov
-    cost_s_usd = avg_drug_tzs / fx + ast_fee_usd
-    cost_i_usd = (avg_drug_tzs * 1.75) / fx + ast_fee_usd
-    cost_r_conc_usd = (avg_drug_tzs * 3.1) / fx + ast_fee_usd + (85.0 * uplift)
-    cost_r_disc_usd = (avg_drug_tzs * 4.4) / fx + (260.0 * uplift)
+    cost_s_usd = avg_drug_tzs / fx + ast_fee_usd + addo_oop_usd * 0.25
+    cost_i_usd = (avg_drug_tzs * 1.75) / fx + ast_fee_usd + addo_oop_usd * 0.65
+    cost_r_conc_usd = (avg_drug_tzs * 3.1) / fx + ast_fee_usd + (85.0 * uplift) + addo_oop_usd
+    cost_r_disc_usd = (avg_drug_tzs * 4.4) / fx + (260.0 * uplift) + addo_oop_usd * 1.5
     cost_r = p_concordant_r * cost_r_conc_usd + p_discordant_r * cost_r_disc_usd
 
     expected_cfr = p_s * cfr_s + p_i * cfr_i + p_r * cfr_r
@@ -663,6 +648,7 @@ def compute_amr_decision_tree(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame,
         "ast_cov": effective_ast_cov,
         "raw_ast_cov": ast_cov,
         "stockout_prob": stockout_prob,
+        "addo_oop_usd": addo_oop_usd,
         "p_concordant_r": p_concordant_r,
         "p_discordant_r": p_discordant_r,
         "p_escalate_reserve": p_escalate_reserve,
@@ -677,6 +663,30 @@ def compute_amr_decision_tree(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame,
         "aware_shares": aware_shares,
     }
 
+def rank_drug_burdens(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame, p_cfg: dict, fx: float, uplift: float, ast_cov: float, conc_boost: float, stockout_prob: float, compliance_mult: float, persp: str, pop: float, curr: str) -> pd.DataFrame:
+    if sir_df.empty:
+        return pd.DataFrame()
+    tot_scope_isolates = max(1.0, float((sir_df["s_cnt"] + sir_df["i_cnt"] + sir_df["r_cnt"]).sum()))
+    rows = []
+    for (drug_name, bug_name, aware_grp), grp in sir_df.groupby(["drug", "bug", "aware"]):
+        sub_dt = compute_amr_decision_tree(grp, drug_costs_df, p_cfg, fx, uplift, ast_cov, conc_boost, stockout_prob, compliance_mult, persp)
+        share_of_cases = sub_dt["total_isolates"] / tot_scope_isolates
+        excess_per_r_usd = max(0.0, sub_dt["cost_r_usd"] - sub_dt["cost_s_usd"])
+        est_annual_r_cases = pop * 0.30 * share_of_cases * sub_dt["p_r"]
+        annual_burden_usd = est_annual_r_cases * excess_per_r_usd
+        rows.append({
+            "Antimicrobial": drug_name,
+            "Pathogen": bug_name,
+            "AWaRe": aware_grp,
+            "Tested_N": sub_dt["total_isolates"],
+            "Resistance_%": round(sub_dt["p_r"] * 100.0, 1),
+            "Excess_Cost_Per_R_Case": format_compact_money(excess_per_r_usd, fx, curr),
+            "Est_Annual_R_Cases": round(est_annual_r_cases, 1),
+            "Annual_Burden_USD": annual_burden_usd,
+            "Annual_Excess_Burden": format_compact_money(annual_burden_usd, fx, curr),
+            "10Yr_Gross_Burden": format_compact_money(annual_burden_usd * 10.0, fx, curr),
+        })
+    return pd.DataFrame(rows).sort_values("Annual_Burden_USD", ascending=False).reset_index(drop=True)
 
 def sample_param(rng: np.random.Generator, spec: dict) -> float:
     dist = spec.get("dist", "fixed")
@@ -688,7 +698,6 @@ def sample_param(rng: np.random.Generator, spec: dict) -> float:
     if dist == "normal":
         return float(rng.normal(float(spec["p1"]), max(1e-6, float(spec["p2"]))))
     return val
-
 
 def simulate_markov(pop, herd, ps, pr, mis, mir, rr, cp, ca, sr, fc, capex_share, persp, met, wtp_usd, dr, ir, uplift, p_cfg, rural_share=0.65, env_coupling=0.12, compliance_mult=1.0, dt_cfr_sq=None):
     in_sq = float(p_cfg["inapp_sq"]["value"])
@@ -742,7 +751,6 @@ def simulate_markov(pop, herd, ps, pr, mis, mir, rr, cp, ca, sr, fc, capex_share
         "cfr0": cfr0 * 100, "cfr1": cfr1 * 100, "tr": rows,
     }
 
-
 def compute_stedi_strides(base_out: dict, dt: dict, acc_g: float, sr: float, env_coupling: float, wtp_usd: float) -> pd.DataFrame:
     health_val_usd = max(0.0, float(base_out["eff"]) * wtp_usd)
     spectrum_usd = health_val_usd * (0.18 + 0.008 * acc_g)
@@ -751,18 +759,21 @@ def compute_stedi_strides(base_out: dict, dt: dict, acc_g: float, sr: float, env
     diversity_usd = health_val_usd * (0.14 + 0.005 * acc_g)
     insurance_usd = health_val_usd * (0.18 + 0.10 * dt["p_r"])
     return pd.DataFrame([
-                {"STEDI / STRIDES Element": "Insurance (Option) Value", "Mechanism in TZ Guideline": "Protecting last-resort Reserve antimicrobials against MDR outbreaks (Annex I Reserve Group)", "Attributed_Value_USD": round(insurance_usd, 1)},
+        {"STEDI / STRIDES Element": "Spectrum Value", "Mechanism in TZ Guideline": "De-escalation from Watch/Reserve (Ceftriaxone/Meropenem) to Access antibiotics (Sec. 4.3 & 4.6)", "Attributed_Value_USD": round(spectrum_usd, 1)},
+        {"STEDI / STRIDES Element": "Transmission Value", "Mechanism in TZ Guideline": "Halting resistant spread across ICU/surgical wards, farms, ADDOs & water effluents (Sec. 4.2 & IPC)", "Attributed_Value_USD": round(transmission_usd, 1)},
+        {"STEDI / STRIDES Element": "Enablement Value", "Mechanism in TZ Guideline": "Keeping surgery, neonatal care & oncology safe via effective prophylaxis & AST guidance (Sec. 4.5–4.6)", "Attributed_Value_USD": round(enablement_usd, 1)},
+        {"STEDI / STRIDES Element": "Diversity Value", "Mechanism in TZ Guideline": "Preserving formulary heterogeneity via local hospital antibiograms & STG/NEMLIT adherence (Annex II #28)", "Attributed_Value_USD": round(diversity_usd, 1)},
+        {"STEDI / STRIDES Element": "Insurance (Option) Value", "Mechanism in TZ Guideline": "Protecting last-resort Reserve antimicrobials against MDR outbreaks (Annex I Reserve Group)", "Attributed_Value_USD": round(insurance_usd, 1)},
     ])
 
-
 def compute_mcda_cba(base_out: dict, sr: float, acc_g: float, ast_cov: float, rural_share: float, wtp_usd: float) -> pd.DataFrame:
-    criteria = [
+    criteria = (
         ("Human Health Gain (DALYs/QALYs)", 0.35, min(100.0, max(10.0, base_out["eff"] / 15.0))),
         ("Budget Affordability & Net Savings", 0.25, float(np.clip(65.0 - (base_out["cd"] / 25000.0), 15.0, 98.0))),
         ("Livestock Productivity & Food Trade", 0.15, float(np.clip(30.0 + sr * 90.0, 20.0, 98.0))),
         ("Environmental & Water Protection", 0.15, float(np.clip(25.0 + sr * 85.0 + ast_cov * 15.0, 20.0, 98.0))),
         ("Rural & Regional Health Equity", 0.10, float(np.clip(40.0 + rural_share * 45.0 + acc_g * 0.6, 25.0, 98.0))),
-    ]
+    )
     rows = []
     for name, w, score in criteria:
         rows.append({
@@ -772,7 +783,6 @@ def compute_mcda_cba(base_out: dict, sr: float, acc_g: float, ast_cov: float, ru
             "Weighted_Points": round(w * score, 2),
         })
     return pd.DataFrame(rows)
-
 
 def compute_frontier(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy().sort_values(["Inc_Cost_USD", "Effect"]).reset_index(drop=True)
@@ -802,14 +812,49 @@ def compute_frontier(df: pd.DataFrame) -> pd.DataFrame:
         out.loc[i1, "Frontier_ICER_USD"] = round((out.loc[i1, "Inc_Cost_USD"] - out.loc[i0, "Inc_Cost_USD"]) / de, 1) if de > 0 else np.nan
     return out
 
-
+def compute_tornado(pop, herd, ps, pr, mis, mir, rr, cp, ca, sr, fc, cap_s, persp, met, wtp_usd, dr, ir, uplift, p_cfg, rural_share, env_coupling, compliance_mult, dt_cfr, base_nmb, fx, curr) -> pd.DataFrame:
+    mult = fx if curr == "TZS" else 1.0
+    drivers = (
+        ("Resistance Prevalence (p_r ±20%)", "pr", 0.80, 1.20),
+        ("Package Effectiveness (1 - RR ±20%)", "eff_rr", 0.80, 1.20),
+        ("Resistant Episode Cost (±20%)", "mir", 0.80, 1.20),
+        ("Farmer & ADDO Compliance (±20%)", "comp", 0.80, 1.20),
+        ("One Health Livestock/Trade Value (±20%)", "live", 0.80, 1.20),
+        ("Env. Effluent Coupling (±25%)", "env", 0.75, 1.25),
+        ("Discount Rate (1.5% vs 6.0%)", "dr", 0.015, 0.060),
+    )
+    rows = []
+    for label, key, lo_v, hi_v in drivers:
+        vals = []
+        for v in (lo_v, hi_v):
+            p_tmp = json.loads(json.dumps(p_cfg))
+            pr_t, mir_t, rr_t, comp_t, env_t, dr_t = pr, mir, rr, compliance_mult, env_coupling, dr
+            if key == "pr":
+                pr_t = float(np.clip(pr * v, 0.01, 0.50))
+            elif key == "eff_rr":
+                rr_t = float(np.clip(1.0 - (1.0 - rr) * v, 0.20, 1.0))
+            elif key == "mir":
+                mir_t = mir * v
+            elif key == "comp":
+                comp_t = float(np.clip(compliance_mult * v, 0.30, 1.30))
+            elif key == "live":
+                p_tmp["livestock_val_usd"]["value"] = float(p_cfg["livestock_val_usd"]["value"]) * v
+            elif key == "env":
+                env_t = float(np.clip(env_coupling * v, 0.0, 0.50))
+            elif key == "dr":
+                dr_t = v
+            res = simulate_markov(pop, herd, ps, pr_t, mis, mir_t, rr_t, cp, ca, sr, fc, cap_s, persp, met, wtp_usd, dr_t, ir, uplift, p_tmp, rural_share, env_t, comp_t, dt_cfr)
+            vals.append(res["nmb"] * mult)
+        low_d = vals[0] - base_nmb * mult
+        high_d = vals[1] - base_nmb * mult
+        rows.append({
+            "Parameter": label,
+            "Low_Input_Delta": round(min(low_d, high_d), 0),
+            "High_Input_Delta": round(max(low_d, high_d), 0),
+            "Total_Swing": abs(high_d - low_d),
+        })
+    return pd.DataFrame(rows).sort_values("Total_Swing", ascending=False).reset_index(drop=True)
 @st.cache_data(show_spinner=False)
-
-
-
-@st.cache_data(show_spinner=False)
-
-
 def cached_frontier_and_psa(
     fp: str,
     pop: float,
@@ -863,7 +908,6 @@ def cached_frontier_and_psa(
             eff_matrix[d, j] = out["eff"]
             cost_matrix[d, j] = out["cd"]
     return fdf, eff_matrix, cost_matrix
-
 
 init_db(DB_PATH)
 cfg = load_params(DB_PATH)
@@ -954,16 +998,31 @@ sector_filter = oh1.selectbox("4. One Health Sector Filter", ["All Sectors", "Hu
 stockout_prob = oh2.slider("AST Reagent Stock-Out Risk (%)", 0, 60, 15, help="Sec. 4.5: Reagent shortages limit the 32 AST labs", key="top_stockout") / 100.0
 compliance_mult = oh3.slider("Farmer Withdrawal & ADDO Compliance (%)", 40, 120, 85, help="Ch. 2 & Sec. 4.2: Regulatory enforcement across ADDOs & farms", key="top_compliance") / 100.0
 env_coupling = oh4.slider("Env. Effluent/Water Coupling (%)", 0, 40, 15, help="Sec. 4.2: Hospital/farm/abattoir wastewater spillover", key="top_env") / 100.0
+
+df_col1, df_col2 = st.columns(2, vertical_alignment="bottom")
+avail_bugs = ["All Pathogens"] + sorted(sir_df["bug"].dropna().unique().tolist())
+avail_drugs = ["All Antimicrobials"] + sorted(sir_df["drug"].dropna().unique().tolist())
+bug_filter = df_col1.selectbox("5. Pathogen Filter (Single-Bug Burden)", avail_bugs, key="top_bug")
+drug_filter = df_col2.selectbox("6. Single Antimicrobial Filter (Drug-Specific Burden)", avail_drugs, key="top_drug")
 st.markdown('</div>', unsafe_allow_html=True)
+
 scoped_f = facs_df if scope == "ALL FACILITIES" else facs_df[facs_df["name"] == scope]
 sub_f = scoped_f if include_drafts else scoped_f[scoped_f["status"] == "Approved"]
 if sub_f.empty:
     sub_f = scoped_f
 
-scoped_sir = sir_df if scope == "ALL FACILITIES" else sir_df[sir_df["fac"] == scope]
-if sector_filter != "All Sectors" and "sector" in scoped_sir.columns:
-    scoped_sir = scoped_sir[scoped_sir["sector"] == sector_filter]
-sub_sir = scoped_sir if include_drafts else scoped_sir[scoped_sir["status"] == "Approved"]
+scoped_sir_unfiltered_drug = sir_df if scope == "ALL FACILITIES" else sir_df[sir_df["fac"] == scope]
+if sector_filter != "All Sectors" and "sector" in scoped_sir_unfiltered_drug.columns:
+    scoped_sir_unfiltered_drug = scoped_sir_unfiltered_drug[scoped_sir_unfiltered_drug["sector"] == sector_filter]
+if not include_drafts:
+    scoped_sir_unfiltered_drug = scoped_sir_unfiltered_drug[scoped_sir_unfiltered_drug["status"] == "Approved"]
+
+scoped_sir = scoped_sir_unfiltered_drug.copy()
+if bug_filter != "All Pathogens" and "bug" in scoped_sir.columns:
+    scoped_sir = scoped_sir[scoped_sir["bug"] == bug_filter]
+if drug_filter != "All Antimicrobials" and "drug" in scoped_sir.columns:
+    scoped_sir = scoped_sir[scoped_sir["drug"] == drug_filter]
+sub_sir = scoped_sir
 
 if sub_sir.empty and scope != "ALL FACILITIES":
     st.warning(f"**{scope}** currently has no matching lab S/I/R rows for the selected filter. Showing national reference rates for Markov continuity—paste rows for this facility in **Tab 4** to unlock its own lab profile.")
@@ -971,7 +1030,7 @@ if sub_sir.empty and scope != "ALL FACILITIES":
 rr, cp, ca, sr, fc, acc_g, cap_s, ast_cov, conc_boost, pillar_ref, target_module = PKGS[pkg]
 st.info(f"**Active Guideline Alignment:** `{target_module}` — **{pillar_ref}**")
 
-dt = compute_amr_decision_tree(sub_sir, drug_costs_df, p_cfg, fx, uplift, ast_cov, conc_boost, stockout_prob)
+dt = compute_amr_decision_tree(sub_sir, drug_costs_df, p_cfg, fx, uplift, ast_cov, conc_boost, stockout_prob, compliance_mult, persp)
 
 pop = float(sub_f["pop"].sum()) if not sub_f.empty else 18000.0
 herd = float(sub_f["herd"].sum()) if not sub_f.empty else 6000.0
@@ -981,6 +1040,11 @@ pr = float(np.clip((dt["p_r"] + 0.5 * dt["p_i"]) * 0.30, 0.01, 0.5))
 mis = dt["cost_s_usd"]
 mir = dt.get("cost_r_usd", dt["cost_r"])
 fac_count = max(1, len(sub_f))
+
+drug_rank_df = rank_drug_burdens(
+    scoped_sir_unfiltered_drug, drug_costs_df, p_cfg, fx, uplift,
+    ast_cov, conc_boost, stockout_prob, compliance_mult, persp, pop, curr,
+)
 
 base = simulate_markov(
     pop, herd, ps, pr, mis, mir, rr, cp, ca, sr, fc * fac_count, cap_s,
@@ -1039,6 +1103,19 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+if drug_filter != "All Antimicrobials" or bug_filter != "All Pathogens":
+    excess_cost_per_r_usd = max(0.0, dt["cost_r_usd"] - dt["cost_s_usd"])
+    annual_r_cases = pop * pr
+    annual_excess_burden_usd = annual_r_cases * excess_cost_per_r_usd
+    st.warning(
+        f"**🎯 Targeted Single-Drug / Pathogen Burden ({scope} · {bug_filter} · {drug_filter}):** "
+        f"Resistance Rate = **{dt['p_r']*100:.1f}%** ({dt['tot_r']:,}/{dt['total_isolates']:,} isolates) | "
+        f"ADDO Failed-OTC OOP Add-On = **{format_compact_money(dt['addo_oop_usd'], fx, curr)}/case** | "
+        f"Excess Cost per Resistant Case = **{format_compact_money(excess_cost_per_r_usd, fx, curr)}** | "
+        f"Est. Annual Facility Excess Cost = **{format_compact_money(annual_excess_burden_usd, fx, curr)}/yr** "
+        f"(10-Yr Gross Burden: **{format_compact_money(annual_excess_burden_usd * 10, fx, curr)}**)."
+    )
+
 scoped_a2 = annex2_df if scope == "ALL FACILITIES" else annex2_df[annex2_df["fac"] == scope]
 a2_impl_pct = float((scoped_a2["status"] == "Implemented").mean() * 100.0) if not scoped_a2.empty else 0.0
 
@@ -1047,8 +1124,8 @@ abc_total_tzs = float(abc_df["Annual_Total_TZS"].sum())
 
 tab0, tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
     "0. Facility Tree & Plain Brief",
-    "1. Markov Frontier, PSA & STEDI",
-    "2. Budget Impact & 12-Sheet Export",
+    "1. Frontier, PSA, STEDI & Tornado",
+    "2. Budget Impact & 13-Sheet Export",
     "3. CHEERS 2022 & Policy Standards",
     "4. Facility S/I/R & Drug Costs",
     "5. Ministry, Donors & Auth",
@@ -1074,10 +1151,10 @@ else:
     )
 
 summary_rows = [
-    {"Dimension": "Scope & Package", "Finding": f"{scope} | {pkg} ({persp})"},
-    {"Dimension": "Guideline Pillar & Module", "Finding": f"{target_module} — {pillar_ref}"},
+    {"Dimension": "Scope & Active Filter", "Finding": f"{scope} | {sector_filter} | {bug_filter} | {drug_filter}"},
+    {"Dimension": "Policy Package & Module", "Finding": f"{pkg} ({persp}) — {target_module}"},
     {"Dimension": "AMR Breakdown", "Finding": f"{dt['total_isolates']:,} isolates — S {dt['p_s']*100:.1f}% ({dt['tot_s']:,}), I {dt['p_i']*100:.1f}% ({dt['tot_i']:,}), R {dt['p_r']*100:.1f}% ({dt['tot_r']:,})"},
-    {"Dimension": "Acute Tree Handoff", "Finding": f"Expected death rate {dt['expected_cfr']*100:.1f}% -> Markov {base['cfr1']:.1f}%; Effective AST {dt['ast_cov']*100:.0f}% (stock-out risk {stockout_prob*100:.0f}%); Stay {dt['expected_los']:.1f} days"},
+    {"Dimension": "Acute Tree & ADDO OOP", "Finding": f"Expected death rate {dt['expected_cfr']*100:.1f}% -> Markov {base['cfr1']:.1f}%; Effective AST {dt['ast_cov']*100:.0f}%; ADDO OOP {format_compact_money(dt['addo_oop_usd'], fx, curr)}/case; Stay {dt['expected_los']:.1f} days"},
     {"Dimension": "10-Yr CUA & PSA", "Finding": f"ΔC {kpi_dc_exact}; {met} {base['eff']:,.1f}; ICER {kpi_icer_exact}; PSA CE% {prob_ce:.1f}% ({verdict_short})"},
     {"Dimension": "STEDI / STRIDES & MCDA", "Finding": f"Total STEDI Value {format_compact_money(stedi_df['Attributed_Value_USD'].sum(), fx, curr)} | MCDA Score {mcda_df['Weighted_Points'].sum():.1f}/100"},
     {"Dimension": "Annex II Readiness & ABC Cost", "Finding": f"Annex II Core Elements Implemented: {a2_impl_pct:.1f}% | Annual ABC Unit Cost: TZS {abc_total_tzs:,.0f}"},
@@ -1085,7 +1162,7 @@ summary_rows = [
 ]
 
 with tab0:
-    st.subheader(f"AMR Clinical Decision Tree — {scope} ({sector_filter})")
+    st.subheader(f"AMR Clinical Decision Tree — {scope} ({sector_filter} · {drug_filter})")
     dot_src = f"""
     digraph AMRTree {{
         rankdir=LR;
@@ -1141,12 +1218,23 @@ with tab0:
         }).set_index("Group")
         st.bar_chart(aware_chart_df)
 
+    if not drug_rank_df.empty:
+        st.subheader(f"Top Cost-Driver Resistant Antibiotics Ranked — {scope}")
+        st.dataframe(
+            drug_rank_df[["Antimicrobial", "Pathogen", "AWaRe", "Tested_N", "Resistance_%", "Excess_Cost_Per_R_Case", "Est_Annual_R_Cases", "Annual_Excess_Burden", "10Yr_Gross_Burden"]],
+            use_container_width=True,
+        )
+
+    st.subheader(f"Executive Summary of HTA Findings — {scope}")
+    st.table(pd.DataFrame(summary_rows))
+
     st.markdown(
         f'<div class="lay-card"><h4>What These Numbers Mean (Plain Language)</h4><ul>'
         f'<li><strong>Resistance picture:</strong> Out of <strong>{dt["total_isolates"]:,}</strong> tested infections in <strong>{scope}</strong>, '
         f'<strong>{dt["p_r"]*100:.1f}%</strong> did not respond normally to standard antibiotics, <strong>{dt["p_i"]*100:.1f}%</strong> were borderline (intermediate), '
         f'and <strong>{dt["p_s"]*100:.1f}%</strong> were easily treatable.</li>'
-        f'<li><strong>Patient & One Health impact:</strong> Accounting for a <strong>{stockout_prob*100:.0f}%</strong> lab reagent stock-out risk and '
+        f'<li><strong>Patient & One Health impact:</strong> Accounting for a <strong>{stockout_prob*100:.0f}%</strong> lab reagent stock-out risk, '
+        f'<strong>{format_compact_money(dt["addo_oop_usd"], fx, curr)}</strong> average ADDO failed-treatment out-of-pocket repeat cost, and '
         f'<strong>{compliance_mult*100:.0f}%</strong> farm/ADDO regulatory compliance, <strong>{pkg}</strong> reduces expected acute death risk from '
         f'<strong>{dt["expected_cfr"]*100:.1f}%</strong> toward <strong>{base["cfr1"]:.1f}%</strong> over 10 years.</li>'
         f'<li><strong>Money vs. health gain:</strong> Over 10 years, the extra net cost is <strong>{kpi_dc_exact}</strong> for <strong>{base["eff"]:,.1f}</strong> {met}. '
@@ -1158,7 +1246,6 @@ with tab0:
         f'<div class="rec-card"><strong>💡 Suggestion for the MCC & Decision Maker ({verdict_short}):</strong> {suggestion_text}</div>',
         unsafe_allow_html=True,
     )
-
 with tab1:
     st.subheader(f"Cost-Effectiveness Frontier & PSA — {scope}")
     st.scatter_chart(fdf, x="Effect", y="Inc_Cost_USD", color="Status")
@@ -1182,6 +1269,14 @@ with tab1:
         ceaf_rows.append({"WTP_USD": w, "CEAF_Optimal_Pkg": pkg_names[opt_idx], "CEAF_Prob_%": probs[pkg_names[opt_idx]], f"{pkg}_Prob_%": probs[pkg]})
     st.table(pd.DataFrame(ceaf_rows))
 
+    st.subheader(f"One-Way Deterministic Sensitivity Analysis (Tornado — Net Monetary Benefit Swing in {curr})")
+    tornado_df = compute_tornado(
+        pop, herd, ps, pr, mis, mir, rr, cp, ca, sr, fc * fac_count, cap_s,
+        persp, met, wtp_usd, dr, ir, uplift, p_cfg, rural_share,
+        env_coupling, compliance_mult, dt["expected_cfr"], base["nmb"], fx, curr,
+    )
+    st.bar_chart(tornado_df.set_index("Parameter")[["Low_Input_Delta", "High_Input_Delta"]], horizontal=True)
+    st.dataframe(tornado_df[["Parameter", "Low_Input_Delta", "High_Input_Delta"]], use_container_width=True)
 
 with tab2:
     st.subheader(f"10-Year Budget Trajectory & Cross-Ministerial One Health Payer Split — {scope}")
@@ -1208,18 +1303,21 @@ with tab2:
     buf = io.BytesIO()
     with pd.ExcelWriter(buf, engine="openpyxl") as w:
         pd.DataFrame(summary_rows).to_excel(w, sheet_name="1_Executive_Summary", index=False)
-        RESEARCH_PROTOCOL_MATRIX.to_excel(w, sheet_name="2_OneHealth_Protocol", index=False)
-        abc_df.to_excel(w, sheet_name="3_ABC_Costing_Template", index=False)
-        scoped_a2.to_excel(w, sheet_name="4_AnnexII_Readiness", index=False)
-        scoped_f.to_excel(w, sheet_name="5_Facilities", index=False)
-        sub_sir.to_excel(w, sheet_name="6_Facility_SIR_Data", index=False)
-        drug_costs_df.to_excel(w, sheet_name="7_Drug_Costs", index=False)
-        fdf.to_excel(w, sheet_name="8_Frontier_ICER", index=False)
-        stedi_df.to_excel(w, sheet_name="9_STEDI_STRIDES_Value", index=False)
-        mcda_df.to_excel(w, sheet_name="10_MCC_MCDA_Score", index=False)
-        base_tr_df.to_excel(w, sheet_name="11_Trajectory_BIA", index=False)
-        payer_df.to_excel(w, sheet_name="12_CrossMinistry_BIA", index=False)
-    st.download_button("📥 Export Complete 12-Sheet One Health HTA Dossier (.xlsx)", buf.getvalue(), "Tanzania_OneHealth_AMR_HTA_Dossier.xlsx", key="dl_xlsx_btn")
+        if not drug_rank_df.empty:
+            drug_rank_df.to_excel(w, sheet_name="2_Drug_Burden_Ranking", index=False)
+        RESEARCH_PROTOCOL_MATRIX.to_excel(w, sheet_name="3_OneHealth_Protocol", index=False)
+        abc_df.to_excel(w, sheet_name="4_ABC_Costing_Template", index=False)
+        scoped_a2.to_excel(w, sheet_name="5_AnnexII_Readiness", index=False)
+        scoped_f.to_excel(w, sheet_name="6_Facilities", index=False)
+        sub_sir.to_excel(w, sheet_name="7_Facility_SIR_Data", index=False)
+        drug_costs_df.to_excel(w, sheet_name="8_Drug_Costs", index=False)
+        fdf.to_excel(w, sheet_name="9_Frontier_ICER", index=False)
+        stedi_df.to_excel(w, sheet_name="10_STEDI_STRIDES_Value", index=False)
+        mcda_df.to_excel(w, sheet_name="11_MCC_MCDA_Score", index=False)
+        tornado_df.to_excel(w, sheet_name="12_Tornado_Sensitivity", index=False)
+        base_tr_df.to_excel(w, sheet_name="13_Trajectory_BIA", index=False)
+        payer_df.to_excel(w, sheet_name="14_CrossMinistry_BIA", index=False)
+    st.download_button("📥 Export Complete 14-Sheet One Health HTA Dossier (.xlsx)", buf.getvalue(), "Tanzania_OneHealth_AMR_HTA_Dossier.xlsx", key="dl_xlsx_btn")
 
 with tab3:
     st.subheader("CHEERS 2022 & Tanzania 2020 AMS Policy Guideline Compliance")
@@ -1273,7 +1371,6 @@ with tab4:
             log_audit(usr["u"], "PASTE_SIR_DATA", f"Added {added} live S/I/R rows")
             st.success(f"Added {added} rows — AMR Tree & Markov updated live!")
             st.rerun()
-
     st.subheader("2. Tanzania AWaRe Antibiotic Catalog & Live Cost Editor (TZS per Course)")
     aware_filter = st.selectbox("Filter Catalog by AWaRe Group", ["All", "Access", "Watch", "Reserve"], key="tab4_aware_filter")
     catalog_view = drug_costs_df if aware_filter == "All" else drug_costs_df[drug_costs_df["aware"] == aware_filter]
@@ -1391,7 +1488,6 @@ with tab5:
             st.success("Starter accounts re-seeded.")
             st.rerun()
 
-    
     if os.path.exists(DB_PATH):
         with open(DB_PATH, "rb") as dbf:
             st.download_button("🗄️ Download Live SQLite Snapshot (.db)", dbf.read(), "tanzania_35_hospitals_v2_snapshot.db", key="dl_db_btn")
@@ -1442,6 +1538,8 @@ with tab6:
         use_container_width=True,
         key=f"tab6_a2_editor_{a2_fac}",
     )
+        key=f"tab6_a2_editor_{a2_fac}",
+    )
     if st.button("Save Annex II Readiness Status", key="tab6_save_a2"):
         c = get_conn(DB_PATH)
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -1461,7 +1559,7 @@ with tab7:
     brief_md = f"""# POLICY BRIEF: Maximizing the Economic Return of Tanzania’s Antimicrobial Stewardship (AMS) Guidelines Through a One Health HTA Approach
 
 **Prepared for:** National AMR Multi-Sectoral Coordinating Committee (MCC), MoH, PO-RALG, MLF, MoA, PMO-One Health, and NEMC  
-**Scope Evaluated:** `{scope}` | **Sector Focus:** `{sector_filter}` | **Date:** {datetime.now().strftime("%Y-%m-%d")}  
+**Scope Evaluated:** `{scope}` | **Sector Focus:** `{sector_filter}` | **Pathogen / Drug:** `{bug_filter}` / `{drug_filter}` | **Date:** {datetime.now().strftime("%Y-%m-%d")}  
 **Selected Intervention Package:** **{pkg}** (`{target_module}`)  
 **Guideline Reference:** *{pillar_ref}*
 
@@ -1469,7 +1567,7 @@ with tab7:
 
 ### 1. The Policy & Economic Problem
 * **Baseline AMR Burden in Scope:** Across **{dt['total_isolates']:,}** tested isolates in **{scope}**, **{dt['p_r']*100:.1f}%** ({dt['tot_r']:,}) are Resistant (R), **{dt['p_i']*100:.1f}%** ({dt['tot_i']:,}) are Intermediate (I), and **{dt['p_s']*100:.1f}%** ({dt['tot_s']:,}) are Susceptible (S).
-* **System Bottlenecks (2020 AMS Situational Analysis):** High empirical broad-spectrum prescribing, AST reagent stock-out risk (**{stockout_prob*100:.0f}%** modeled), non-prescription retail dispensing at ADDOs (92.3% in Moshi baseline), and poultry farmer self-treatment (up to 90%) amplify cross-sectoral resistance transmission.
+* **System Bottlenecks (2020 AMS Situational Analysis):** High empirical broad-spectrum prescribing, AST reagent stock-out risk (**{stockout_prob*100:.0f}%** modeled), non-prescription retail dispensing at ADDOs (adding **{format_compact_money(dt['addo_oop_usd'], fx, curr)}/case** in failed OTC repeat-visit OOP costs), and poultry farmer self-treatment (up to 90%) amplify cross-sectoral resistance transmission.
 * **Facility Readiness:** Current Annex II Core Element implementation across `{scope}` stands at **{a2_impl_pct:.1f}%**.
 
 ### 2. One Health HTA & Cost-Effectiveness Findings (10-Year Horizon)
@@ -1508,7 +1606,13 @@ with tab7:
         mime="text/markdown",
         key="dl_brief_md",
     )
-    html_brief = f"<html><head><meta charset='utf-8'><title>MCC Policy Brief</title><style>body{{font-family:Arial,sans-serif;max-width:900px;margin:30px auto;line-height:1.55;color:#0f2421;}}h1,h3{{color:#093d33;}}table{{border-collapse:collapse;width:100%;}}</style></head><body><pre style='white-space:pre-wrap;font-family:inherit;'>{brief_md}</pre></body></html>"
+    html_brief = (
+        "<html><head><meta charset='utf-8'><title>MCC Policy Brief</title>"
+        "<style>body{font-family:Arial,sans-serif;max-width:900px;margin:30px auto;line-height:1.55;color:#0f2421;}"
+        "h1,h3{color:#093d33;}</style></head><body><pre style='white-space:pre-wrap;font-family:inherit;'>"
+        + brief_md
+        + "</pre></body></html>"
+    )
     b_dl2.download_button(
         "🌐 Download Printable Policy Brief (.html)",
         html_brief.encode("utf-8"),
@@ -1516,4 +1620,3 @@ with tab7:
         mime="text/html",
         key="dl_brief_html",
     )
-
