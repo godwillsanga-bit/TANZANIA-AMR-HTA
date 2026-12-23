@@ -1538,8 +1538,7 @@ with tab6:
         use_container_width=True,
         key=f"tab6_a2_editor_{a2_fac}",
     )
-        key=f"tab6_a2_editor_{a2_fac}",
-    )
+        
     if st.button("Save Annex II Readiness Status", key="tab6_save_a2"):
         c = get_conn(DB_PATH)
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
