@@ -1378,33 +1378,53 @@ with tab4:
         if added:
             log_audit(usr["u"], "PASTE_SIR_DATA", f"Added {added} live S/I/R rows")
             st.success(f"Added {added} rows — AMR Tree & Markov updated live!")
-            st.rerun()
-    st.subheader("2. Tanzania AWaRe Antibiotic Catalog & Live Cost Editor (TZS per Course)")
-    aware_filter = st.selectbox("Filter Catalog by AWaRe Group", ["All", "Access", "Watch", "Reserve"], key="tab4_aware_filter")
-    catalog_view = drug_costs_df if aware_filter == "All" else drug_costs_df[drug_costs_df["aware"] == aware_filter]
-    edited_costs = st.data_editor(
-        catalog_view[["drug", "aware", "course_cost_tzs", "duration_days", "source_note"]],
-        num_rows="dynamic",
-        use_container_width=True,
-        key=f"drug_cost_editor_{aware_filter}",
-    )
-    if st.button("Save Updated Drug Costs (Live Update)", key="tab4_save_costs"):
-        c = get_conn(DB_PATH)
-        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        for r in edited_costs.itertuples(index=False):
-            if str(r.drug).strip():
-                c.execute(
-                    "INSERT OR REPLACE INTO drug_costs(drug,aware,course_cost_tzs,duration_days,source_note,updated_at) VALUES(?,?,?,?,?,?)",
-                    (str(r.drug).strip(), str(r.aware).strip(), float(r.course_cost_tzs), float(r.duration_days), str(r.source_note), now),
-                )
-        c.commit()
-        c.close()
-        log_audit(usr["u"], "UPDATE_DRUG_COSTS", f"Updated {aware_filter} drug course costs table")
-        st.success("Drug costs saved — AMR Tree, Markov & BIA recalculated live!")
-        st.rerun()
+with tab4:
+    st.subheader("0. Bulk Upload Lab Register (CSV or Excel .xlsx)")
+    st.caption("Upload a file with columns: `fac, bug, drug, aware, s_cnt, i_cnt, r_cnt` (optional: `cost_tzs, los_days, sector`). Also supports patient-level rows where `s_cnt` is `S`, `I`, or `R`.")
+    tpl_df = pd.DataFrame([
+        {"fac": "Mbeya Zonal Referral Hospital (MZRH)", "bug": "Escherichia coli", "drug": "Ceftriaxone", "aware": "Watch", "s_cnt": 120, "i_cnt": 35, "r_cnt": 295, "cost_tzs": 32000, "los_days": 7.0, "sector": "Human"}
+    ])
+    st.download_button("📥 Download Sample Lab Upload Template (.csv)", tpl_df.to_csv(index=False).encode("utf-8"), "TZ_AMR_Lab_Upload_Template.csv", mime="text/csv", key="tab4_dl_tpl")
 
-    st.subheader(f"Current Live S/I/R Dataset — {scope}")
-    st.dataframe(sub_sir, use_container_width=True)
+    up_file = st.file_uploader("Upload Hospital Lab Register (.csv or .xlsx)", type=["csv", "xlsx"], key="tab4_uploader")
+    if up_file is not None and st.button("Import Uploaded Lab File (Live Update)", type="primary", key="tab4_import_btn"):
+        try:
+            up_df = pd.read_csv(up_file) if up_file.name.lower().endswith(".csv") else pd.read_excel(up_file)
+            up_df.columns = [str(c).strip().lower() for c in up_df.columns]
+            req_cols = {"fac", "bug", "drug", "aware", "s_cnt"}
+            if not req_cols.issubset(set(up_df.columns)):
+                st.error(f"Missing required columns. Your file must include: {', '.join(sorted(req_cols))}")
+            else:
+                c = get_conn(DB_PATH)
+                added = 0
+                for _, row in up_df.iterrows():
+                    if pd.isna(row.get("fac")) or pd.isna(row.get("drug")):
+                        continue
+                    tok = str(row["s_cnt"]).strip().lower()
+                    if tok in {"s", "susceptible", "i", "intermediate", "r", "resistant"}:
+                        s_c = 1.0 if tok in {"s", "susceptible"} else 0.0
+                        i_c = 1.0 if tok in {"i", "intermediate"} else 0.0
+                        r_c = 1.0 if tok in {"r", "resistant"} else 0.0
+                    else:
+                        s_c = float(row.get("s_cnt", 0) or 0)
+                        i_c = float(row.get("i_cnt", 0) or 0)
+                        r_c = float(row.get("r_cnt", 0) or 0)
+                    cost_v = float(row["cost_tzs"]) if "cost_tzs" in up_df.columns and pd.notna(row.get("cost_tzs")) else 35000.0
+                    los_v = float(row["los_days"]) if "los_days" in up_df.columns and pd.notna(row.get("los_days")) else 7.0
+                    sec_v = str(row["sector"]).strip() if "sector" in up_df.columns and pd.notna(row.get("sector")) else "Human"
+                    c.execute(
+                        "INSERT INTO sir_data(fac,bug,drug,aware,s_cnt,i_cnt,r_cnt,cost_tzs,los_days,sector,status) VALUES(?,?,?,?,?,?,?,?,?,?,'Approved')",
+                        (str(row["fac"]).strip(), str(row["bug"]).strip(), str(row["drug"]).strip(), str(row["aware"]).strip(), s_c, i_c, r_c, cost_v, los_v, sec_v),
+                    )
+                    added += 1
+                c.commit()
+                c.close()
+                if added:
+                    log_audit(usr["u"], "UPLOAD_SIR_FILE", f"Imported {added} rows from {up_file.name}")
+                    st.success(f"Imported {added} rows from {up_file.name} — Dashboard updated live!")
+                    st.rerun()
+        except Exception as exc:
+            st.error(f"Could not read file: {exc}")
 
 with tab5:
     st.subheader("1. Cross-Ministerial & Treasury Data (MoH, NHIF, MLF, MoA, NEMC)")
