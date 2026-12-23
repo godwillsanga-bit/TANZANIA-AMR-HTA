@@ -587,14 +587,20 @@ def format_compact_money(usd_val: float, fx: float, curr: str) -> str:
     if abs(tzs) >= 1_000_000:
         return f"TZS {tzs/1_000_000:.1f}M"
     return f"TZS {tzs:,.0f}"
-def compute_amr_decision_tree(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame, p_cfg: dict, fx: float, uplift: float, ast_cov: float, conc_boost: float, stockout_prob: float = 0.15, compliance_mult: float = 0.85, persp: str = "Societal (One Health)"):
+def compute_amr_decision_tree(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame, p_cfg: dict, fx: float, uplift: float, ast_cov: float, conc_boost: float, stockout_prob: float = 0.15, compliance_mult: float = 0.85, persp: str = "Societal (One Health)", care_setting: str = "Inpatient (IPD)"):
     fx = max(1.0, float(fx))
-    effective_ast_cov = float(np.clip(ast_cov * (1.0 - stockout_prob), 0.05, 0.98))
+    is_opd = (care_setting == "Outpatient (OPD) & ADDO")
+    is_combined = (care_setting == "Combined IPD + OPD")
+
+    # OPD relies more on syndromic STGs/rapid tests than full inpatient blood cultures
+    ast_scale = 0.35 if is_opd else (0.55 if is_combined else 1.0)
+    effective_ast_cov = float(np.clip(ast_cov * ast_scale * (1.0 - stockout_prob), 0.03, 0.98))
+
     has_live_sir = not sir_df.empty
     if not has_live_sir:
         p_s, p_i, p_r = 0.40, 0.15, 0.45
         tot_s = tot_i = tot_r = 0.0
-        avg_drug_tzs = 65000.0 * uplift
+        avg_drug_tzs = (22000.0 if is_opd else 65000.0) * uplift
         tot_isolates = 0
         aware_shares = {"Access": 0.0, "Watch": 0.0, "Reserve": 0.0}
     else:
@@ -606,6 +612,10 @@ def compute_amr_decision_tree(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame,
         p_s, p_i, p_r = tot_s / tot, tot_i / tot, tot_r / tot
         weights = (df["s_cnt"] + df["i_cnt"] + df["r_cnt"]).clip(lower=1.0)
         avg_drug_tzs = float((df["live_cost_tzs"] * weights).sum() / weights.sum())
+        if is_opd:
+            avg_drug_tzs *= 0.45
+        elif is_combined:
+            avg_drug_tzs *= 0.65
         tot_isolates = int(tot_s + tot_i + tot_r)
         aware_grp = df.assign(n=weights).groupby("aware")["n"].sum()
         tot_a = max(1.0, float(aware_grp.sum()))
@@ -615,30 +625,48 @@ def compute_amr_decision_tree(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame,
     p_discordant_r = 1.0 - p_concordant_r
     p_escalate_reserve = float(np.clip(p_r * (0.45 + 0.35 * effective_ast_cov), 0.05, 0.85))
 
-    cfr_base = float(p_cfg["cfr_base"]["value"])
-    cfr_i_pen = float(p_cfg["cfr_intermediate_add"]["value"])
-    cfr_r_pen = float(p_cfg["cfr_inapp_add"]["value"])
+    cfr_mult = 0.08 if is_opd else (0.28 if is_combined else 1.0)
+    cfr_base = float(p_cfg["cfr_base"]["value"]) * cfr_mult
+    cfr_i_pen = float(p_cfg["cfr_intermediate_add"]["value"]) * cfr_mult
+    cfr_r_pen = float(p_cfg["cfr_inapp_add"]["value"]) * cfr_mult
 
-    cfr_s = max(0.02, cfr_base * 0.65)
+    cfr_s = max(0.001, cfr_base * 0.65)
     cfr_i = min(0.95, cfr_base + cfr_i_pen * (1.0 - 0.5 * effective_ast_cov))
     cfr_r_conc = min(0.95, cfr_base + cfr_r_pen * 0.45)
     cfr_r_disc = min(0.95, cfr_base + cfr_r_pen * 1.15)
     cfr_r = p_concordant_r * cfr_r_conc + p_discordant_r * cfr_r_disc
 
-    # ADDO failed OTC repeat-visit out-of-pocket burden when compliance is low (Ch. 2.1: 92.3% retail dispensing)
-    addo_fail_prob = float(np.clip(0.75 * (1.15 - compliance_mult), 0.05, 0.70))
+    addo_fail_prob = float(np.clip((0.90 if is_opd else 0.75) * (1.15 - compliance_mult), 0.05, 0.80))
     addo_oop_usd = ((float(p_cfg["addo_oop_fail_tzs"]["value"]) * uplift) / fx) * addo_fail_prob if persp == "Societal (One Health)" else 0.0
 
     ast_fee_usd = (18000.0 * uplift) / fx * effective_ast_cov
-    cost_s_usd = avg_drug_tzs / fx + ast_fee_usd + addo_oop_usd * 0.25
-    cost_i_usd = (avg_drug_tzs * 1.75) / fx + ast_fee_usd + addo_oop_usd * 0.65
-    cost_r_conc_usd = (avg_drug_tzs * 3.1) / fx + ast_fee_usd + (85.0 * uplift) + addo_oop_usd
-    cost_r_disc_usd = (avg_drug_tzs * 4.4) / fx + (260.0 * uplift) + addo_oop_usd * 1.5
-    cost_r = p_concordant_r * cost_r_conc_usd + p_discordant_r * cost_r_disc_usd
+    opd_visit_usd = (15000.0 * uplift) / fx if (is_opd or is_combined) else 0.0
+    hosp_esc_usd = (140.0 * uplift) if is_opd else (260.0 * uplift)
 
+    if is_opd:
+        cost_s_usd = avg_drug_tzs / fx + opd_visit_usd + ast_fee_usd + addo_oop_usd * 0.40
+        cost_i_usd = (avg_drug_tzs * 1.45) / fx + opd_visit_usd * 1.5 + ast_fee_usd + addo_oop_usd * 0.80
+        cost_r_conc_usd = (avg_drug_tzs * 2.1) / fx + opd_visit_usd * 2.0 + ast_fee_usd + addo_oop_usd
+        cost_r_disc_usd = (avg_drug_tzs * 3.0) / fx + opd_visit_usd * 2.5 + hosp_esc_usd * 0.12 + addo_oop_usd * 1.6
+    else:
+        cost_s_usd = avg_drug_tzs / fx + ast_fee_usd + addo_oop_usd * 0.25
+        cost_i_usd = (avg_drug_tzs * 1.75) / fx + ast_fee_usd + addo_oop_usd * 0.65
+        cost_r_conc_usd = (avg_drug_tzs * 3.1) / fx + ast_fee_usd + (85.0 * uplift) + addo_oop_usd
+        cost_r_disc_usd = (avg_drug_tzs * 4.4) / fx + hosp_esc_usd + addo_oop_usd * 1.5
+
+    cost_r = p_concordant_r * cost_r_conc_usd + p_discordant_r * cost_r_disc_usd
     expected_cfr = p_s * cfr_s + p_i * cfr_i + p_r * cfr_r
     expected_cost_usd = p_s * cost_s_usd + p_i * cost_i_usd + p_r * cost_r
-    expected_los = p_s * 5.2 + p_i * 7.8 + p_r * (p_concordant_r * 10.5 + p_discordant_r * 15.8)
+
+    if is_opd:
+        # 12% of discordant OPD resistant failures require inpatient admission (~6.5 days)
+        expected_los = p_r * p_discordant_r * 0.12 * 6.5
+    elif is_combined:
+        ipd_los = p_s * 5.2 + p_i * 7.8 + p_r * (p_concordant_r * 10.5 + p_discordant_r * 15.8)
+        opd_los = p_r * p_discordant_r * 0.12 * 6.5
+        expected_los = 0.22 * ipd_los + 0.78 * opd_los
+    else:
+        expected_los = p_s * 5.2 + p_i * 7.8 + p_r * (p_concordant_r * 10.5 + p_discordant_r * 15.8)
 
     return {
         "has_live_sir": has_live_sir,
@@ -662,6 +690,7 @@ def compute_amr_decision_tree(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame,
         "expected_los": expected_los,
         "aware_shares": aware_shares,
     }
+
 
 def rank_drug_burdens(sir_df: pd.DataFrame, drug_costs_df: pd.DataFrame, p_cfg: dict, fx: float, uplift: float, ast_cov: float, conc_boost: float, stockout_prob: float, compliance_mult: float, persp: str, pop: float, curr: str) -> pd.DataFrame:
     if sir_df.empty:
@@ -999,11 +1028,13 @@ stockout_prob = oh2.slider("AST Reagent Stock-Out Risk (%)", 0, 60, 15, help="Se
 compliance_mult = oh3.slider("Farmer Withdrawal & ADDO Compliance (%)", 40, 120, 85, help="Ch. 2 & Sec. 4.2: Regulatory enforcement across ADDOs & farms", key="top_compliance") / 100.0
 env_coupling = oh4.slider("Env. Effluent/Water Coupling (%)", 0, 40, 15, help="Sec. 4.2: Hospital/farm/abattoir wastewater spillover", key="top_env") / 100.0
 
-df_col1, df_col2 = st.columns(2, vertical_alignment="bottom")
+df_col1, df_col2, df_col3 = st.columns(3, vertical_alignment="bottom")
 avail_bugs = ["All Pathogens"] + sorted(sir_df["bug"].dropna().unique().tolist())
 avail_drugs = ["All Antimicrobials"] + sorted(sir_df["drug"].dropna().unique().tolist())
 bug_filter = df_col1.selectbox("5. Pathogen Filter (Single-Bug Burden)", avail_bugs, key="top_bug")
 drug_filter = df_col2.selectbox("6. Single Antimicrobial Filter (Drug-Specific Burden)", avail_drugs, key="top_drug")
+care_setting = df_col3.selectbox("7. Care Setting (IPD vs. OPD/ADDO)", ["Inpatient (IPD)", "Outpatient (OPD) & ADDO", "Combined IPD + OPD"], key="top_care_setting")
+
 st.markdown('</div>', unsafe_allow_html=True)
 
 scoped_f = facs_df if scope == "ALL FACILITIES" else facs_df[facs_df["name"] == scope]
