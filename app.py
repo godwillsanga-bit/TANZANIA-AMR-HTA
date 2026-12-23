@@ -1490,6 +1490,10 @@ with tab4:
                                 c.commit()
                 c.close()
                 if added:
+                                    added += 1
+                c.commit()
+                c.close()
+                if added:
                     log_audit(usr["u"], "UPLOAD_SIR_FILE", f"Imported {added} rows from {up_file.name}")
                     st.success(f"Imported {added} rows from {up_file.name} — Dashboard updated live!")
                     st.rerun()
@@ -1497,6 +1501,8 @@ with tab4:
             st.error(f"Could not read file: {exc}")
 
     st.subheader("3. Manage / Reset Lab Register Rows")
+
+
 
 
     rc1, rc2 = st.columns(2, vertical_alignment="bottom")
