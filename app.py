@@ -1486,11 +1486,7 @@ with tab4:
                         "INSERT INTO sir_data(fac,bug,drug,aware,s_cnt,i_cnt,r_cnt,cost_tzs,los_days,sector,status) VALUES(?,?,?,?,?,?,?,?,?,?,'Approved')",
                         (str(row["fac"]).strip(), str(row["bug"]).strip(), str(row["drug"]).strip(), str(row["aware"]).strip(), s_c, i_c, r_c, cost_v, los_v, sec_v),
                     )
-                    added += 1
-                                c.commit()
-                c.close()
-                if added:
-                                                        added += 1
+                                        added += 1
                 c.commit()
                 c.close()
                 if added:
@@ -1499,6 +1495,7 @@ with tab4:
                     st.rerun()
         except Exception as exc:
             st.error(f"Could not read file: {exc}")
+
 
 
 
