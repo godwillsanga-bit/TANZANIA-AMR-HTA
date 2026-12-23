@@ -1487,16 +1487,17 @@ with tab4:
                         (str(row["fac"]).strip(), str(row["bug"]).strip(), str(row["drug"]).strip(), str(row["aware"]).strip(), s_c, i_c, r_c, cost_v, los_v, sec_v),
                     )
                     added += 1
-                c.commit()
+                                c.commit()
                 c.close()
                 if added:
                     log_audit(usr["u"], "UPLOAD_SIR_FILE", f"Imported {added} rows from {up_file.name}")
                     st.success(f"Imported {added} rows from {up_file.name} — Dashboard updated live!")
                     st.rerun()
-                        except Exception as exc:
+        except Exception as exc:
             st.error(f"Could not read file: {exc}")
 
     st.subheader("3. Manage / Reset Lab Register Rows")
+
 
     rc1, rc2 = st.columns(2, vertical_alignment="bottom")
     if rc1.button(f"🗑️ Clear Lab Rows for {scope}", key="tab4_clear_scope"):
