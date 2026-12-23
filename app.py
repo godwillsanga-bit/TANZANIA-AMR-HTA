@@ -1111,12 +1111,13 @@ sector_filter = oh1.selectbox("4. One Health Sector Filter", ["All Sectors", "Hu
 stockout_prob = oh2.slider("AST Reagent Stock-Out Risk (%)", 0, 60, 15, help="Sec. 4.5: Reagent shortages limit the 32 AST labs", key="top_stockout") / 100.0
 compliance_mult = oh3.slider("Farmer Withdrawal & ADDO Compliance (%)", 40, 120, 85, help="Ch. 2 & Sec. 4.2: Regulatory enforcement across ADDOs & farms", key="top_compliance") / 100.0
 env_coupling = oh4.slider("Env. Effluent/Water Coupling (%)", 0, 40, 15, help="Sec. 4.2: Hospital/farm/abattoir wastewater spillover", key="top_env") / 100.0
-
 df_col1, df_col2, df_col3 = st.columns(3, vertical_alignment="bottom")
-avail_bugs = ["All Pathogens"] + sorted(sir_df["bug"].dropna().unique().tolist())
-avail_drugs = ["All Antimicrobials"] + sorted(sir_df["drug"].dropna().unique().tolist())
+catalog_drugs = [item[0] for item in TZ_ANTIBIOTIC_CATALOG]
+avail_bugs = ["All Pathogens"] + sorted(set(TZ_PATHOGEN_CATALOG) | set(sir_df["bug"].dropna().unique()))
+avail_drugs = ["All Antimicrobials"] + sorted(set(catalog_drugs) | set(sir_df["drug"].dropna().unique()))
 bug_filter = df_col1.selectbox("5. Pathogen Filter (Single-Bug Burden)", avail_bugs, key="top_bug")
 drug_filter = df_col2.selectbox("6. Single Antimicrobial Filter (Drug-Specific Burden)", avail_drugs, key="top_drug")
+
 care_setting = df_col3.selectbox("7. Care Setting (IPD vs. OPD/ADDO)", ["Inpatient (IPD)", "Outpatient (OPD) & ADDO", "Combined IPD + OPD"], key="top_care_setting")
 
 st.markdown('</div>', unsafe_allow_html=True)
