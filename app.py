@@ -1490,7 +1490,7 @@ with tab4:
                                 c.commit()
                 c.close()
                 if added:
-                                    added += 1
+                                                        added += 1
                 c.commit()
                 c.close()
                 if added:
@@ -1500,7 +1500,6 @@ with tab4:
         except Exception as exc:
             st.error(f"Could not read file: {exc}")
 
-    st.subheader("3. Manage / Reset Lab Register Rows")
 
 
 
