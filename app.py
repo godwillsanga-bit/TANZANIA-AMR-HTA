@@ -1318,6 +1318,14 @@ with tab2:
         base_tr_df.to_excel(w, sheet_name="13_Trajectory_BIA", index=False)
         payer_df.to_excel(w, sheet_name="14_CrossMinistry_BIA", index=False)
     st.download_button("📥 Export Complete 14-Sheet One Health HTA Dossier (.xlsx)", buf.getvalue(), "Tanzania_OneHealth_AMR_HTA_Dossier.xlsx", key="dl_xlsx_btn")
+CHEERS_2022_TABLE = pd.DataFrame([
+    {"Item": "1–2. Title & Abstract", "Status": "Compliant", "Notes": "Tanzania AMR HTA: Realistic AST/AMR Decision Tree + 10-yr Markov + One Health + STEDI/STRIDES"},
+    {"Item": "5. Perspective", "Status": "Compliant", "Notes": "Societal (One Health: Human, Animal, Agriculture, Environment) & Healthcare Payer"},
+    {"Item": "13. Discounting & Inflation", "Status": "Compliant", "Notes": "3% real discounting; separate nominal BIA uplift"},
+    {"Item": "15. Model Structure", "Status": "Compliant", "Notes": "Diagnostic AST (with reagent stock-out risk) -> S/I/R -> Concordant/Discordant Therapy -> CFR -> Markov"},
+    {"Item": "16. Analytics & Uncertainty", "Status": "Compliant", "Notes": "Cached PSA, CEAC, CEAF, Frontier, STEDI/STRIDES Value Attribution, Cross-Sectoral MCDA, Tornado"},
+    {"Item": "24. Governance & Conflicts", "Status": "Compliant", "Notes": "Salted pbkdf2_hmac auth, live DB fingerprint, Annex II 28-indicator readiness tracker, audit_log"},
+])
 
 with tab3:
     st.subheader("CHEERS 2022 & Tanzania 2020 AMS Policy Guideline Compliance")
