@@ -580,8 +580,10 @@ def init_db(db_path: str):
 
     cols = [r[1] for r in cur.execute("PRAGMA table_info(sir_data)").fetchall()]
     if cols != ["id", "fac", "bug", "drug", "aware", "s_cnt", "i_cnt", "r_cnt", "cost_tzs", "los_days", "sector", "status"]:
+            if cols != ["id", "fac", "bug", "drug", "aware", "s_cnt", "i_cnt", "r_cnt", "cost_tzs", "los_days", "sector", "status"]:
         cur.execute("DROP TABLE sir_data")
         cur.execute(schema_sql)
+
 
 
     cur.execute("CREATE TABLE IF NOT EXISTS drug_costs(drug TEXT PRIMARY KEY, aware TEXT, course_cost_tzs REAL, duration_days REAL, source_note TEXT, updated_at TEXT)")
