@@ -589,7 +589,7 @@ def init_db(db_path: str):
     cur.execute("CREATE TABLE IF NOT EXISTS abc_costing(id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT, guideline_ref TEXT, resource_item TEXT, annual_units REAL, unit_cost_tzs REAL, budget_holder TEXT, target_module TEXT, updated_at TEXT)")
     cur.execute("CREATE TABLE IF NOT EXISTS annex2_readiness(fac TEXT, indicator_id TEXT, domain TEXT, indicator_text TEXT, status TEXT, updated_at TEXT, PRIMARY KEY(fac, indicator_id))")
 
-        if cur.execute("SELECT COUNT(*) FROM facs").fetchone()[0] == 0:
+    if cur.execute("SELECT COUNT(*) FROM facs").fetchone()[0] == 0:
         clean_facs = [
             (tuple(r) + ("Draft",))[:12] if len(r) == 11 else tuple(r)[:12]
             for r in SEED_FACS
