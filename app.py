@@ -562,6 +562,11 @@ def init_db(db_path: str):
     cur = conn.cursor()
     facs_sql = "CREATE TABLE IF NOT EXISTS facs(name TEXT PRIMARY KEY, reg TEXT, tier TEXT, pop REAL, herd REAL, susc REAL, res REAL, cs REAL, cr REAL, acc REAL, is_rural INTEGER DEFAULT 1, status TEXT DEFAULT 'Draft')"
     cur.execute(facs_sql)
+    fac_cols = [r[1] for r in cur.execute("PRAGMA table_info(facs)").fetchall()]
+    if fac_cols != ["name", "reg", "tier", "pop", "herd", "susc", "res", "cs", "cr", "acc", "is_rural", "status"]:
+        cur.execute("DROP TABLE IF EXISTS facs")
+        cur.execute(facs_sql)
+
     if len(cur.execute("PRAGMA table_info(facs)").fetchall()) != 12:
         cur.execute("DROP TABLE facs")
         cur.execute(facs_sql)
@@ -584,9 +589,14 @@ def init_db(db_path: str):
     cur.execute("CREATE TABLE IF NOT EXISTS abc_costing(id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT, guideline_ref TEXT, resource_item TEXT, annual_units REAL, unit_cost_tzs REAL, budget_holder TEXT, target_module TEXT, updated_at TEXT)")
     cur.execute("CREATE TABLE IF NOT EXISTS annex2_readiness(fac TEXT, indicator_id TEXT, domain TEXT, indicator_text TEXT, status TEXT, updated_at TEXT, PRIMARY KEY(fac, indicator_id))")
 
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    if cur.execute("SELECT COUNT(*) FROM facs").fetchone()[0] == 0:
-        cur.executemany("INSERT OR IGNORE INTO facs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", SEED_FACS)
+        if cur.execute("SELECT COUNT(*) FROM facs").fetchone()[0] == 0:
+        clean_facs = [
+            (tuple(r) + ("Draft",))[:12] if len(r) == 11 else tuple(r)[:12]
+            for r in SEED_FACS
+            if len(r) >= 11
+        ]
+        cur.executemany("INSERT OR IGNORE INTO facs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", clean_facs)
+
     seeded = {r[0] for r in cur.execute("SELECT DISTINCT fac FROM sir_data").fetchall()}
     missing = [r for r in SEED_SIR if r[0] not in seeded]
     if missing:
