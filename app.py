@@ -506,6 +506,13 @@ TZ_PATHOGEN_CATALOG = [
     "Candida auris",
 ]
 
+SEED_SIR = [
+    ("Muhimbili National Hospital (MNH)", "Escherichia coli", "Ceftriaxone", "Watch", 142, 18, 190, 32000.0, 7.0, "Human", "Approved"),
+    ("Benjamin Mkapa Hospital (BMH)", "Klebsiella pneumoniae", "Gentamicin", "Access", 110, 12, 98, 16000.0, 6.0, "Human", "Approved"),
+    ("Dodoma Regional Referral Hospital", "Escherichia coli", "Amoxicillin-Clavulanate", "Access", 130, 16, 94, 45000.0, 7.0, "Human", "Approved"),
+    ("Dodoma Regional Referral Hospital", "Escherichia coli (Poultry/Livestock)", "Oxytetracycline", "Access", 64, 18, 138, 14000.0, 5.0, "Animal", "Approved"),
+    ("Muhimbili National Hospital (MNH)", "Escherichia coli (Hospital Effluent)", "Ceftriaxone", "Watch", 52, 14, 94, 32000.0, 7.0, "Environment", "Approved"),
+]
 
 def get_conn(db_path: str = DB_PATH) -> sqlite3.Connection:
     conn = sqlite3.connect(db_path, check_same_thread=False)
