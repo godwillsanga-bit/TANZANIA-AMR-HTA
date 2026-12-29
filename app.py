@@ -581,7 +581,7 @@ def init_db(db_path: str):
     cur.execute("CREATE TABLE IF NOT EXISTS abc_costing(id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT, guideline_ref TEXT, resource_item TEXT, annual_units REAL, unit_cost_tzs REAL, budget_holder TEXT, target_module TEXT, updated_at TEXT)")
     cur.execute("CREATE TABLE IF NOT EXISTS annex2_readiness(fac TEXT, indicator_id TEXT, domain TEXT, indicator_text TEXT, status TEXT, updated_at TEXT, PRIMARY KEY(fac, indicator_id))")
 
-        ts_now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     if cur.execute("SELECT COUNT(*) FROM facs").fetchone()[0] == 0:
         cur.executemany("INSERT OR IGNORE INTO facs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", SEED_FACS)
     seeded = {r[0] for r in cur.execute("SELECT DISTINCT fac FROM sir_data").fetchall()}
