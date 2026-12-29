@@ -581,11 +581,24 @@ def init_db(db_path: str):
     cur.execute("CREATE TABLE IF NOT EXISTS abc_costing(id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT, guideline_ref TEXT, resource_item TEXT, annual_units REAL, unit_cost_tzs REAL, budget_holder TEXT, target_module TEXT, updated_at TEXT)")
     cur.execute("CREATE TABLE IF NOT EXISTS annex2_readiness(fac TEXT, indicator_id TEXT, domain TEXT, indicator_text TEXT, status TEXT, updated_at TEXT, PRIMARY KEY(fac, indicator_id))")
 
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     if cur.execute("SELECT COUNT(*) FROM facs").fetchone()[0] == 0:
         cur.executemany("INSERT OR IGNORE INTO facs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", SEED_FACS)
-        seen_facs = {r[0] for r in cur.execute("SELECT DISTINCT fac FROM sir_data").fetchall()}
+
+    seen_facs = {r[0] for r in cur.execute("SELECT DISTINCT fac FROM sir_data").fetchall()}
     to_seed = [r for r in SEED_SIR if r[0] not in seen_facs]
+    if to_seed:
+        cur.executemany(
+            "INSERT INTO sir_data(fac,bug,drug,aware,s_cnt,i_cnt,r_cnt,cost_tzs,los_days,sector,status) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            to_seed,
+        )
+
+    cur.executemany(
+        "INSERT OR IGNORE INTO drug_costs(drug,aware,course_cost_tzs,duration_days,source_note,updated_at) VALUES(?,?,?,?,?,?)",
+        [(d, a, c, dy, s, now) for d, a, c, dy, s in TZ_ANTIBIOTIC_CATALOG],
+    )
+
     if to_seed:
         cur.executemany(
             "INSERT INTO sir_data(fac,bug,drug,aware,s_cnt,i_cnt,r_cnt,cost_tzs,los_days,sector,status) "
