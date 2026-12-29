@@ -571,7 +571,7 @@ def init_db(db_path: str):
     conn = get_conn(db_path)
     cur = conn.cursor()
     cur.execute("CREATE TABLE IF NOT EXISTS facs(name TEXT PRIMARY KEY, reg TEXT, tier TEXT, pop REAL, herd REAL, susc REAL, res REAL, cs REAL, cr REAL, acc REAL, is_rural INTEGER DEFAULT 1, status TEXT DEFAULT 'Draft')")
-    cur.execute("CREATE TABLE IF NOT EXISTS         schema_sql = "CREATE TABLE IF NOT EXISTS sir_data(id INTEGER PRIMARY KEY AUTOINCREMENT, fac TEXT, bug TEXT, drug TEXT, aware TEXT, s_cnt REAL, i_cnt REAL, r_cnt REAL, cost_tzs REAL, los_days REAL, sector TEXT, status TEXT DEFAULT 'Draft')"
+    cur.execute schema_sql = "CREATE TABLE IF NOT EXISTS sir_data(id INTEGER PRIMARY KEY AUTOINCREMENT, fac TEXT, bug TEXT, drug TEXT, aware TEXT, s_cnt REAL, i_cnt REAL, r_cnt REAL, cost_tzs REAL, los_days REAL, sector TEXT, status TEXT DEFAULT 'Draft')"
     cur.execute(schema_sql)
     cols = [r[1] for r in cur.execute("PRAGMA table_info(sir_data)").fetchall()]
     if cols != ["id", "fac", "bug", "drug", "aware", "s_cnt", "i_cnt", "r_cnt", "cost_tzs", "los_days", "sector", "status"]:
