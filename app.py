@@ -560,7 +560,7 @@ def normalize_facility_name(raw_fac: str, fallback_fac: str, all_facs: list[str]
 def init_db(db_path: str):
     conn = get_conn(db_path)
     cur = conn.cursor()
-        facs_sql = "CREATE TABLE IF NOT EXISTS facs(name TEXT PRIMARY KEY, reg TEXT, tier TEXT, pop REAL, herd REAL, susc REAL, res REAL, cs REAL, cr REAL, acc REAL, is_rural INTEGER DEFAULT 1, status TEXT DEFAULT 'Draft')"
+    facs_sql = "CREATE TABLE IF NOT EXISTS facs(name TEXT PRIMARY KEY, reg TEXT, tier TEXT, pop REAL, herd REAL, susc REAL, res REAL, cs REAL, cr REAL, acc REAL, is_rural INTEGER DEFAULT 1, status TEXT DEFAULT 'Draft')"
     cur.execute(facs_sql)
     if len(cur.execute("PRAGMA table_info(facs)").fetchall()) != 12:
         cur.execute("DROP TABLE facs")
