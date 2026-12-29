@@ -557,6 +557,15 @@ def seed_starter_auth_users(cur: sqlite3.Cursor, overwrite: bool = False):
                 "INSERT OR IGNORE INTO auth_users(username,hash,name,org,role,fac,updated_at) VALUES(?,?,?,?,?,?,?)",
                 (u, hash_password(pw), name, org, role, fac, now),
             )
+def normalize_facility_name(raw_fac: str, fallback_fac: str, all_facs: list[str]) -> str:
+    txt = str(raw_fac or "").strip()
+    if not txt or txt.lower() in {"nan", "none", "null"}:
+        return fallback_fac
+    low = txt.lower()
+    for f in all_facs:
+        if low == f.lower() or f"({low})" in f.lower() or low in f.lower():
+            return f
+    return fallback_fac
 
 def init_db(db_path: str):
     conn = get_conn(db_path)
