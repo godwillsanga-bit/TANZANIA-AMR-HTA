@@ -584,8 +584,15 @@ def init_db(db_path: str):
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     if cur.execute("SELECT COUNT(*) FROM facs").fetchone()[0] == 0:
         cur.executemany("INSERT OR IGNORE INTO facs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", SEED_FACS)
-    if cur.execute("SELECT COUNT(*) FROM sir_data").fetchone()[0] == 0:
-        cur.executemany("INSERT INTO sir_data(fac,bug,drug,aware,s_cnt,i_cnt,r_cnt,cost_tzs,los_days,sector,status) VALUES(?,?,?,?,?,?,?,?,?,?,?)", SEED_SIR)
+        seen_facs = {r[0] for r in cur.execute("SELECT DISTINCT fac FROM sir_data").fetchall()}
+    to_seed = [r for r in SEED_SIR if r[0] not in seen_facs]
+    if to_seed:
+        cur.executemany(
+            "INSERT INTO sir_data(fac,bug,drug,aware,s_cnt,i_cnt,r_cnt,cost_tzs,los_days,sector,status) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            to_seed,
+        )
+
     cur.executemany("INSERT OR IGNORE INTO drug_costs(drug,aware,course_cost_tzs,duration_days,source_note,updated_at) VALUES(?,?,?,?,?,?)", [(d, a, c, dy, s, now) for d, a, c, dy, s in TZ_ANTIBIOTIC_CATALOG])
     if cur.execute("SELECT COUNT(*) FROM ministry_config").fetchone()[0] == 0:
         cur.executemany("INSERT OR IGNORE INTO ministry_config(key,val_text,updated_at) VALUES(?,?,?)", [
