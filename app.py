@@ -625,7 +625,7 @@ def init_db(db_path: str):
             "INSERT INTO abc_costing(category,guideline_ref,resource_item,annual_units,unit_cost_tzs,budget_holder,target_module,updated_at) VALUES(?,?,?,?,?,?,?,?)",
             [(cat, ref, item, u, uc, bh, tm, now) for cat, ref, item, u, uc, bh, tm in DEFAULT_ABC_ITEMS],
         )
-   if cur.execute("SELECT COUNT(*) FROM annex2_readiness").fetchone()[0] == 0:
+    if cur.execute("SELECT COUNT(*) FROM annex2_readiness").fetchone()[0] == 0:
         for fac_row in SEED_FACS:
             fname = fac_row[0]
             default_st = "Implemented" if fac_row[11] == "Approved" else "Partial"
