@@ -365,18 +365,7 @@ ANNEX_II_INDICATORS = [
     ("25–28", "Reporting & Feedback", "Regular sharing of AMU/resistance findings with prescribers & updated facility antibiogram"),
 ]
 
-SEED_FACS = [
-    ("Muhimbili National Hospital (MNH)", "Dar es Salaam", "National", 35000, 4000, 6300, 4900, 285000, 1250000, 48.0, 0, "Approved"),
-    ("Benjamin Mkapa Hospital (BMH)", "Dodoma", "Zonal", 26000, 5500, 4680, 3510, 275000, 1200000, 50.0, 1, "Approved"),
-    ("Dodoma Regional Referral Hospital", "Dodoma", "Regional Referral", 18000, 6000, 3240, 2340, 262200, 1131600, 52.0, 1, "Approved"),
-    ("Bugando Medical Centre (BMC)", "Mwanza", "Zonal", 28000, 5000, 5040, 3780, 270000, 1180000, 50.0, 1, "Draft"),
-    ("Kilimanjaro Christian Medical Centre (KCMC)", "Kilimanjaro", "Zonal", 24000, 4500, 4320, 3120, 265000, 1150000, 54.0, 1, "Draft"),
-    ("Mbeya Zonal Referral Hospital (MZRH)", "Mbeya", "Zonal", 23000, 5200, 4140, 2990, 265000, 1150000, 51.0, 1, "Draft"),
-    ("Amana Regional Referral Hospital", "Dar es Salaam", "Regional Referral", 21000, 2500, 3780, 2835, 268000, 1160000, 49.0, 0, "Draft"),
-    ("Mount Meru Regional Referral Hospital", "Arusha", "Regional Referral", 19000, 7500, 3420, 2470, 265000, 114500, 52.0, 1, "Draft"),
-    ("Morogoro Regional Referral Hospital", "Morogoro", "Regional Referral", 19500, 6200, 3510, 2535, 262000, 1135000, 51.0, 1, "Draft"),
-    ("Sekou-Toure Regional Referral Hospital", "Mwanza", "Regional Referral", 19000, 5800, 3420, 2470, 262000, 1130000, 51.0, 1, "Draft"),
-]
+
 
 SEED_FACS = [
     ("Muhimbili National Hospital (MNH)", "Dar es Salaam", "National", 35000, 4000, 6300, 4900, 285000, 1250000, 48.0, 0, "Approved"),
@@ -571,11 +560,15 @@ def normalize_facility_name(raw_fac: str, fallback_fac: str, all_facs: list[str]
 def init_db(db_path: str):
     conn = get_conn(db_path)
     cur = conn.cursor()
-    cur.execute("CREATE TABLE IF NOT EXISTS facs(name TEXT PRIMARY KEY, reg TEXT, tier TEXT, pop REAL, herd REAL, susc REAL, res REAL, cs REAL, cr REAL, acc REAL, is_rural INTEGER DEFAULT 1, status TEXT DEFAULT 'Draft')")
+        facs_sql = "CREATE TABLE IF NOT EXISTS facs(name TEXT PRIMARY KEY, reg TEXT, tier TEXT, pop REAL, herd REAL, susc REAL, res REAL, cs REAL, cr REAL, acc REAL, is_rural INTEGER DEFAULT 1, status TEXT DEFAULT 'Draft')"
+    cur.execute(facs_sql)
+    if len(cur.execute("PRAGMA table_info(facs)").fetchall()) != 12:
+        cur.execute("DROP TABLE facs")
+        cur.execute(facs_sql)
+
     schema_sql = "CREATE TABLE IF NOT EXISTS sir_data(id INTEGER PRIMARY KEY AUTOINCREMENT, fac TEXT, bug TEXT, drug TEXT, aware TEXT, s_cnt REAL, i_cnt REAL, r_cnt REAL, cost_tzs REAL, los_days REAL, sector TEXT, status TEXT DEFAULT 'Draft')"
     cur.execute(schema_sql)
-    cols = [r[1] for r in cur.execute("PRAGMA table_info(sir_data)").fetchall()]
-    if cols != ["id", "fac", "bug", "drug", "aware", "s_cnt", "i_cnt", "r_cnt", "cost_tzs", "los_days", "sector", "status"]:
+    if len(cur.execute("PRAGMA table_info(sir_data)").fetchall()) != 12:
         cur.execute("DROP TABLE sir_data")
         cur.execute(schema_sql)
 
