@@ -219,7 +219,8 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
-DB_PATH = os.environ.get("AMR_DB_PATH", "tanzania_35_hospitals_v2.db")
+DB_PATH = os.environ.get("AMR_DB_PATH", "tanzania_35_hospitals_v3.db")
+
 DEFAULT_NAP_AMR_ENVELOPE_TZS = 61_541_380_950.0
 DATA_VINTAGE_NOTE = (
     "Anchors: USD/TZS ~2,791.95 | WB GDP/cap ~$1,319 (2025) | "
