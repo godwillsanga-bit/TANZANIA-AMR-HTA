@@ -572,6 +572,21 @@ def init_db(db_path: str):
     cur = conn.cursor()
     cur.execute("CREATE TABLE IF NOT EXISTS facs(name TEXT PRIMARY KEY, reg TEXT, tier TEXT, pop REAL, herd REAL, susc REAL, res REAL, cs REAL, cr REAL, acc REAL, is_rural INTEGER DEFAULT 1, status TEXT DEFAULT 'Draft')")
     cur.execute("CREATE TABLE IF NOT EXISTS sir_data(id INTEGER PRIMARY KEY AUTOINCREMENT, fac TEXT, bug TEXT, drug TEXT, aware TEXT, s_cnt REAL, i_cnt REAL, r_cnt REAL, cost_tzs REAL, los_days REAL, sector TEXT, status TEXT DEFAULT 'Draft')")
+    cur.execute("CREATE TABLE IF NOT EXISTS sir_data(id INTEGER PRIMARY KEY AUTOINCREMENT, fac TEXT, bug TEXT, drug TEXT, aware TEXT, s_cnt REAL, i_cnt REAL, r_cnt REAL, cost_tzs REAL, los_days REAL, sector TEXT, status TEXT DEFAULT 'Draft')")
+    existing_cols = {r[1] for r in cur.execute("PRAGMA table_info(sir_data)").fetchall()}
+    for col_name, col_def in [
+        ("aware", "TEXT DEFAULT 'Access'"),
+        ("s_cnt", "REAL DEFAULT 0"),
+        ("i_cnt", "REAL DEFAULT 0"),
+        ("r_cnt", "REAL DEFAULT 0"),
+        ("cost_tzs", "REAL DEFAULT 0"),
+        ("los_days", "REAL DEFAULT 7.0"),
+        ("sector", "TEXT DEFAULT 'Human'"),
+        ("status", "TEXT DEFAULT 'Draft'"),
+    ]:
+        if col_name not in existing_cols:
+            cur.execute(f"ALTER TABLE sir_data ADD COLUMN {col_name} {col_def}")
+
     cur.execute("CREATE TABLE IF NOT EXISTS drug_costs(drug TEXT PRIMARY KEY, aware TEXT, course_cost_tzs REAL, duration_days REAL, source_note TEXT, updated_at TEXT)")
     cur.execute("CREATE TABLE IF NOT EXISTS ministry_config(key TEXT PRIMARY KEY, val_text TEXT, updated_at TEXT)")
     cur.execute("CREATE TABLE IF NOT EXISTS donor_config(id INTEGER PRIMARY KEY AUTOINCREMENT, donor_name TEXT, commitment_tzs REAL, focus_area TEXT, active INTEGER DEFAULT 1, updated_at TEXT)")
